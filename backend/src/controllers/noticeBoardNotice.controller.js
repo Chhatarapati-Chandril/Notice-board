@@ -29,54 +29,51 @@ export const getNotices = asyncHandler(async (req, res) => {
 
   const role = req.user?.role || "GUEST";
   const allowedAudiences = getAllowedAudiencesForRole(role);
-  const placeholders = allowedAudiences.map(() => "?").join(",");
 
   let where = `
     WHERE n.is_deleted = FALSE
-    AND n.audience IN (${placeholders})
+    AND n.audience = ANY($1::text[])
   `;
-  const params = [...allowedAudiences];
+  const params = [allowedAudiences];
 
   // Notice age filter (apply only when no explicit date filter is used)
   if (!date && !from && !to) {
     if (tab === "old") {
-      where += " AND n.created_at < NOW() - INTERVAL 30 DAY";
+      where += " AND n.created_at < NOW() - INTERVAL '30 days'";
     } else {
       // default: recent
-      where += " AND n.created_at >= NOW() - INTERVAL 30 DAY";
+      where += " AND n.created_at >= NOW() - INTERVAL '30 days'";
     }
   }
 
   if (search) {
-    where += " AND n.title LIKE ?";
+    where += ` AND n.title ILIKE $${params.length + 1}`;
     params.push(`%${search}%`);
   }
 
   if (categoryId) {
-    where += " AND n.notice_category_id = ?";
+    where += ` AND n.notice_category_id = $${params.length + 1}`;
     params.push(categoryId);
   }
 
   if (date) {
     // frontend sends: ?date=YYYY-MM-DD
-    const startOfDay = `${date} 00:00:00`;
-    const endOfDay = `${date} 23:59:59`;
-
-    where += " AND n.created_at BETWEEN ? AND ?";
-    params.push(startOfDay, endOfDay);
+    const dateParam = params.length + 1;
+    where += ` AND n.created_at >= $${dateParam}::date AND n.created_at < ($${dateParam}::date + INTERVAL '1 day')`;
+    params.push(date);
   } else {
     // fallback: explicit range (useful for future filters)
     if (from) {
-      where += " AND n.created_at >= ?";
+      where += ` AND n.created_at >= $${params.length + 1}`;
       params.push(from);
     }
     if (to) {
-      where += " AND n.created_at <= ?";
+      where += ` AND n.created_at <= $${params.length + 1}`;
       params.push(to);
     }
   }
 
-  const [rows] = await pool.query(
+  const { rows } = await pool.query(
     `
     SELECT 
       n.id,
@@ -90,15 +87,15 @@ export const getNotices = asyncHandler(async (req, res) => {
     JOIN notice_categories c ON c.id = n.notice_category_id
     ${where}
     ORDER BY n.created_at DESC
-    LIMIT ? OFFSET ?
+    LIMIT $${params.length + 1} OFFSET $${params.length + 2}
     `,
     [...params, limit, offset],
   );
 
 
-  const [[{ total }]] = await pool.query(
+  const { rows: [{ total }] } = await pool.query(
     `
-    SELECT COUNT(*) as total
+    SELECT COUNT(*)::integer as total
     FROM notices n
     JOIN notice_categories c ON c.id = n.notice_category_id
     ${where}
@@ -135,9 +132,8 @@ export const getNoticeById = asyncHandler(async (req, res) => {
 
   const role = req.user?.role || "GUEST";
   const allowedAudiences = getAllowedAudiencesForRole(role);
-  const placeholders = allowedAudiences.map(() => "?").join(",");
 
-  const [[notice]] = await pool.query(
+  const { rows: [notice] } = await pool.query(
     `
     SELECT 
       n.id,
@@ -152,19 +148,19 @@ export const getNoticeById = asyncHandler(async (req, res) => {
     FROM notices n
     JOIN notice_categories c ON c.id = n.notice_category_id
     LEFT JOIN admins a ON a.id = n.posted_by
-    WHERE n.id = ?
+    WHERE n.id = $1
       AND n.is_deleted = FALSE
-      AND n.audience IN (${placeholders})
+      AND n.audience = ANY($2::text[])
     `,
-    [id, ...allowedAudiences],
+    [id, allowedAudiences],
   );
 
   if (!notice) {
     throw new ApiError(404, "Notice not found");
   }
 
-  const [files] = await pool.query(
-    `SELECT file_url, original_name FROM notice_files WHERE notice_id = ?`,
+  const { rows: files } = await pool.query(
+    `SELECT file_url, original_name FROM notice_files WHERE notice_id = $1`,
     [id],
   );
 
@@ -207,22 +203,22 @@ export const createNotice = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Invalid audience value");
   }
 
-  const [result] = await pool.query(
+  const result = await pool.query(
     `
     INSERT INTO notices
     (title, content, notice_category_id, audience, posted_by)
-    VALUES (?, ?, ?, ?, ?)
+    VALUES ($1, $2, $3, $4, $5) RETURNING id
     `,
     [title, content || null, parsedCategoryId, audience, req.user.id],
   );
 
-  await createAttachments(result.insertId, req.files || []);
+  await createAttachments(result.rows[0].id, req.files || []);
 
   return res
     .status(201)
     .json(
       new ApiResponse(
-        { noticeId: result.insertId },
+        { noticeId: result.rows[0].id },
         "Notice created successfully",
       ),
     );
@@ -254,8 +250,8 @@ export const updateNotice = asyncHandler(async (req, res) => {
     }
   }
 
-  const [[notice]] = await pool.query(
-    `SELECT id FROM notices WHERE id = ? AND is_deleted = FALSE`,
+  const { rows: [notice] } = await pool.query(
+    `SELECT id FROM notices WHERE id = $1 AND is_deleted = FALSE`,
     [id],
   );
   if (!notice) {
@@ -270,11 +266,11 @@ export const updateNotice = asyncHandler(async (req, res) => {
     `
     UPDATE notices
     SET
-      title = COALESCE(?, title),
-      content = COALESCE(?, content),
-      notice_category_id = COALESCE(?, notice_category_id),
-      audience = COALESCE(?, audience)
-    WHERE id = ?
+      title = COALESCE($1, title),
+      content = COALESCE($2, content),
+      notice_category_id = COALESCE($3, notice_category_id),
+      audience = COALESCE($4, audience)
+    WHERE id = $5
     `,
     [title ?? null, content ?? null, parsedCategoryId, audience ?? null, id],
   );
@@ -287,15 +283,15 @@ export const updateNotice = asyncHandler(async (req, res) => {
 export const deleteNotice = asyncHandler(async (req, res) => {
   const { id } = req.params;
 
-  const [[notice]] = await pool.query(
-    `SELECT id FROM notices WHERE id = ? AND is_deleted = FALSE`,
+  const { rows: [notice] } = await pool.query(
+    `SELECT id FROM notices WHERE id = $1 AND is_deleted = FALSE`,
     [id],
   );
   if (!notice) {
     throw new ApiError(404, "Notice not found");
   }
 
-  await pool.query(`UPDATE notices SET is_deleted = TRUE WHERE id = ?`, [id]);
+  await pool.query(`UPDATE notices SET is_deleted = TRUE WHERE id = $1`, [id]);
 
   return res
     .status(200)

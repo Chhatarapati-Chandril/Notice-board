@@ -42,6 +42,9 @@ app.use(globalRateLimiter);
 app.use(noCache);
 app.use(safeRedirectGuard);
 
+// Process-only liveness: do not wake the database for routine uptime probes.
+app.get("/health", (_req, res) => res.status(200).json({ status: "ok" }));
+
 // routes import
 import authRoutes from "./routes/auth.routes.js";
 import noticeRoutes from "./routes/noticeBoardNotice.routes.js";

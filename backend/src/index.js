@@ -20,14 +20,14 @@ const startServer = async () => {
   try {
     // DB connection test
     await pool.query("SELECT 1");
-    devLog("✅ MySQL connected");
+    devLog("✅ PostgreSQL connected");
 
     // start server only after DB is confirmed
     app.listen(port, () => {
       devLog(`⚙️ Server running at http://localhost:${port}`);
     });
   } catch (error) {
-    devError("❌ MySQL connection failed:", error.message);
+    devError("❌ PostgreSQL connection failed:", error.message);
     process.exit(1);
   }
 };

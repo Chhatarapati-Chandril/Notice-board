@@ -2,10 +2,10 @@ import pool from "../db/db.js";
 
 // find admin by email
 export const findAdminByEmail = async (email) => {
-  const [rows] = await pool.query(
+  const { rows } = await pool.query(
     `SELECT id, email, password_hash, is_active
         FROM admins
-        WHERE email = ?`,
+        WHERE LOWER(email) = LOWER($1)`,
     [email],
   );
   return rows[0] || null;
@@ -13,10 +13,10 @@ export const findAdminByEmail = async (email) => {
 
 // find admin by id
 export const findAdminById = async (id) => {
-  const [rows] = await pool.query(
+  const { rows } = await pool.query(
     `SELECT id, email, password_hash, is_active
         FROM admins
-        WHERE id = ?`,
+        WHERE id = $1`,
     [id],
   );
   return rows[0] || null;
@@ -26,7 +26,7 @@ export const findAdminById = async (id) => {
 export const updateAdminPassword = async (id, password_hash) => {
   await pool.query(
     `UPDATE admins 
-        SET password_hash = ? WHERE id = ?`,
+        SET password_hash = $1 WHERE id = $2`,
     [password_hash, id],
   );
 };

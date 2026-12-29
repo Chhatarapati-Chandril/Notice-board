@@ -5,7 +5,10 @@
   "main": "index.js",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "nodemon -r dotenv/config --experimental-json-modules src/index.js"
+    "dev": "nodemon -r dotenv/config --experimental-json-modules src/index.js",
+    "db:init": "node scripts/init-db.js",
+    "test": "node --test",
+    "db:create-admin": "node scripts/create-admin.js"
   },
   "keywords": [],
   "author": "",
@@ -25,9 +28,9 @@
     "hpp": "^0.2.3",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.0.2",
-    "mysql2": "^3.16.1",
     "node-cron": "^4.2.1",
     "nodemailer": "^7.0.12",
+    "pg": "^8.23.1",
     "resend": "^6.9.2"
   },
   "devDependencies": {

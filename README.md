@@ -4,7 +4,7 @@
 ### Backend
 - Node.js
 - Express.js
-- Database: MySQL
+- Database: PostgreSQL (Neon)
 
 ### Frontend
 - JavaScript
@@ -23,7 +23,7 @@ All frontend code must be written inside `frontend/src`
 
 ## Environment Rules
 - `.env` files must NOT be committed
-- Use `backend/.env.example` as reference
+- Use `backend/.env.sample` as reference
 
 ---
 

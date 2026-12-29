@@ -1,0 +1,55 @@
+name: Backend CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, backend-dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-integration:
+    name: Backend integration tests (PostgreSQL 17)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: noticeboard_test
+          POSTGRES_USER: noticeboard_test
+          POSTGRES_PASSWORD: disposable-ci-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U noticeboard_test -d noticeboard_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      # Disposable service container only. No production DB or Neon credentials.
+      TEST_DATABASE_URL: postgresql://noticeboard_test:disposable-ci-password@localhost:5432/noticeboard_test
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Check JavaScript syntax
+        run: find src scripts test -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Run database and HTTP integration tests
+        run: npm test
