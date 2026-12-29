@@ -12,13 +12,13 @@ if (process.env.NODE_ENV === "test") {
 } else {
   cron.schedule(PASSWORD_RESET_OTP_CLEANUP_CRON, async () => {
     try {
-      const [result] = await pool.query(
+      const result = await pool.query(
         `DELETE FROM password_reset_otp
-        WHERE expires_at < NOW() - INTERVAL ? DAY`,
+        WHERE expires_at < NOW() - ($1::integer * INTERVAL '1 day')`,
         [PASSWORD_RESET_OTP_RETENTION_DAYS]
       );
 
-      devLog(`🧹 Password reset OTP cleanup: ${result.affectedRows} rows deleted`);
+      devLog(`🧹 Password reset OTP cleanup: ${result.rowCount} rows deleted`);
     } catch (error) {
       devError("❌ Password reset OTP cleanup job failed:", error);
     }

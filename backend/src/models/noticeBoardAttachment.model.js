@@ -2,11 +2,11 @@ import pool from "../db/db.js";
 import { uploadOnCloudinary } from "../utils/cloudinary.js";
 
 export const getFilesByNoticeId = async (noticeId) => {
-  const [rows] = await pool.query(
+  const { rows } = await pool.query(
     `
     SELECT file_url, original_name
     FROM notice_files
-    WHERE notice_id = ?
+    WHERE notice_id = $1
     `,
     [noticeId],
   );
@@ -23,7 +23,7 @@ export const createAttachments = async (noticeId, files = []) => {
     await pool.query(
       `
       INSERT INTO notice_files (notice_id, file_url, original_name)
-      VALUES (?, ?, ?)
+      VALUES ($1, $2, $3)
       `,
       [
         noticeId,

@@ -1,19 +1,25 @@
-import mysql from "mysql2/promise";
+import "dotenv/config";
+import pg from "pg";
 
-const pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  port: process.env.DB_PORT,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
+const { Pool } = pg;
+const connectionString = process.env.DATABASE_URL;
 
-  ...(process.env.DB_SSL === "true" && {
-    ssl: { rejectUnauthorized: false }
-  }),
-  
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
+if (!connectionString) {
+  throw new Error("DATABASE_URL is required");
+}
+
+// Use the Neon pooled URL for runtime queries. The URL must enable TLS
+// for remote connections (Neon's console supplies the correct options).
+const pool = new Pool({
+  connectionString,
+  max: 10,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 15000,
+});
+
+// Handle errors from idle connections (including a serverless compute restart).
+pool.on("error", (error) => {
+  console.error("PostgreSQL idle connection error:", error.message);
 });
 
 export default pool;

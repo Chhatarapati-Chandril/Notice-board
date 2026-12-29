@@ -14,29 +14,29 @@ export const getNotices = async ({
   const params = [];
 
   if (search) {
-    conditions.push("n.title LIKE ?");
+    conditions.push(`n.title ILIKE $${params.length + 1}`);
     params.push(`%${search}%`);
   }
 
   if (categoryId) {
-    conditions.push("n.notice_category_id = ?");
+    conditions.push(`n.notice_category_id = $${params.length + 1}`);
     params.push(categoryId);
   }
 
   if (from) {
-    conditions.push("n.created_at >= ?");
+    conditions.push(`n.created_at >= $${params.length + 1}`);
     params.push(from);
   }
 
   if (to) {
-    conditions.push("n.created_at <= ?");
+    conditions.push(`n.created_at <= $${params.length + 1}`);
     params.push(to);
   }
 
   const whereClause =
     conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
-  const [rows] = await pool.query(
+  const { rows } = await pool.query(
     `
     SELECT 
       n.id,
@@ -47,7 +47,7 @@ export const getNotices = async ({
     JOIN notice_categories c ON c.id = n.notice_category_id
     ${whereClause}
     ORDER BY n.created_at DESC
-    LIMIT ? OFFSET ?
+    LIMIT $${params.length + 1} OFFSET $${params.length + 2}
     `,
     [...params, Number(limit), Number(offset)],
   );
@@ -56,7 +56,7 @@ export const getNotices = async ({
 };
 
 export const getNoticeById = async (id) => {
-  const [rows] = await pool.query(
+  const { rows } = await pool.query(
     `
     SELECT 
       n.id,
@@ -67,7 +67,7 @@ export const getNoticeById = async (id) => {
       c.name AS category_name
     FROM notices n
     JOIN notice_categories c ON c.id = n.notice_category_id
-    WHERE n.id = ?
+    WHERE n.id = $1
     `,
     [id],
   );

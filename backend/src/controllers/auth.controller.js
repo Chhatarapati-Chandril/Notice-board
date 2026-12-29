@@ -176,7 +176,8 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
     role: decoded.role,
   });
 
-  // 4. Set new refresh token cookie
+  // 4. Rotate both cookies: protected routes authenticate from accessToken.
+  res.cookie("accessToken", accessToken, cookieOptions);
   res.cookie("refreshToken", refreshToken, cookieOptions);
 
   return res.status(200).json(
