@@ -1,0 +1,75 @@
+.campus-footer {
+  border-top: 1px solid var(--campus-rule);
+  margin-top: auto;
+}
+.campus-footer > div {
+  gap: 14px;
+  padding: 20px 0;
+  font-size: 11px;
+  color: var(--campus-muted);
+}
+.campus-footer i {
+  font-style: normal;
+  margin: 0 5px;
+  color: var(--campus-rust);
+}
+.campus-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(590px, calc(100% - 24px));
+  max-height: 85dvh;
+  overflow: auto;
+  border: 1px solid var(--campus-rule);
+  padding: 0;
+  background: var(--campus-paper);
+  color: var(--campus-ink);
+  box-shadow: 0 24px 90px #15233740;
+}
+.campus-dialog::backdrop {
+  background: #18243bd1;
+}
+.campus-dialog article {
+  padding: clamp(22px, 4vw, 40px);
+}
+.campus-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--campus-rule);
+  padding-bottom: 9px;
+  margin-bottom: 20px;
+}
+.campus-small-meta {
+  color: var(--campus-muted);
+}
+.campus-small-meta span {
+  color: var(--campus-rust);
+}
+.campus-dialog h2 {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.campus-body-copy {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: normal 16px/1.7 var(--campus-sans);
+  margin: 20px 0;
+}
+.campus-dialog h3 {
+  font-weight: 600;
+  margin: 22px 0 8px;
+}
+.campus-attachment {
+  gap: 12px;
+  border-top: 1px solid var(--campus-rule);
+  padding: 12px 0;
+  color: var(--campus-accent);
+}
+.campus-attachment span:not(.campus-sr) {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.campus-attachment svg {
+  flex: none;
+}

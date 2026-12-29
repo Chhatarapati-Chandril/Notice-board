@@ -1,7 +1,10 @@
 @import "tailwindcss";
-
+@import "./bulletin/campus.css";
 @layer base {
   body {
-    font-family: "Montserrat", sans-serif;
+    font-family: var(--campus-sans);
+    margin: 0;
+    color: var(--campus-ink);
+    background: var(--campus-paper);
   }
 }

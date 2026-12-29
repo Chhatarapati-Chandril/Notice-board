@@ -1,0 +1,235 @@
+@media (max-width: 850px) {
+  .bulletin-layout {
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 28px;
+  }
+  .bulletin-mast {
+    min-height: 190px;
+  }
+  .board-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .notice-search {
+    grid-column: 1/-1;
+  }
+  .notice-ledger li {
+    grid-template-columns: 81px minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+}
+@media (max-width: 680px) {
+  .campus-wrap {
+    width: calc(100% - 32px);
+  }
+  .campus-header-inner {
+    min-height: 60px;
+  }
+  .campus-header nav {
+    gap: 5px;
+  }
+  .campus-brand {
+    gap: 8px;
+  }
+  .campus-brand img {
+    width: 32px;
+    height: 32px;
+  }
+  .campus-brand strong {
+    font-size: 15px;
+  }
+  .campus-brand small {
+    font-size: 10px;
+  }
+  .campus-header .campus-action {
+    font-size: 12px;
+    padding: 0 9px;
+  }
+  .bulletin-mast {
+    min-height: 0;
+    grid-template-columns: 1fr;
+    padding: 29px 0 23px;
+    gap: 0;
+  }
+  .bulletin-mast .campus-drawing {
+    display: none;
+  }
+  .bulletin-mast h1 {
+    font-size: clamp(47px, 10vw, 65px);
+    margin: 11px 0;
+  }
+  .bulletin-mast p:last-child {
+    font-size: 14px;
+  }
+  .bulletin-layout {
+    display: block;
+    padding: 0 0 30px;
+  }
+  .bulletin-sidebar {
+    padding: 0;
+  }
+  .bulletin-sidebar > .campus-kicker,
+  .bulletin-audience {
+    display: none;
+  }
+  .bulletin-sidebar > nav {
+    display: flex;
+    gap: 3px;
+    margin: 0 0 24px;
+    border-bottom: 1px solid var(--campus-rule);
+  }
+  .bulletin-sidebar nav a {
+    flex: 1;
+    justify-content: center;
+    gap: 6px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 12px 4px;
+    font-size: 13px;
+  }
+  .feed-heading {
+    gap: 8px;
+  }
+  .feed-heading h2 {
+    font-size: 33px;
+  }
+  .board-filters {
+    gap: 9px;
+    margin-top: 16px;
+    padding-bottom: 14px;
+  }
+  .notice-ledger li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 10px;
+    padding: 14px 0;
+  }
+  .notice-description {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .notice-date {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .notice-tools {
+    grid-column: 2;
+    grid-row: 1/3;
+    flex-direction: column;
+  }
+  .notice-tools .campus-icon {
+    height: 44px;
+    min-width: 44px;
+  }
+  .notice-description h3 {
+    font-size: 22px;
+  }
+  .board-state {
+    padding: 22px 5px;
+    justify-content: flex-start;
+    gap: 12px;
+  }
+  .board-state-icon {
+    flex: none;
+  }
+  .campus-footer > div {
+    flex-wrap: wrap;
+    font-size: 10px;
+  }
+  .campus-login {
+    grid-template-columns: 1fr;
+    gap: 23px;
+    padding: 28px 0 36px;
+  }
+  .campus-login .campus-drawing {
+    display: none;
+  }
+  .campus-login h1 {
+    font-size: 52px;
+  }
+  .campus-dialog article {
+    padding: 18px;
+  }
+  .campus-kicker {
+    font-size: 10px;
+  }
+}
+@media (max-width: 360px) {
+  .campus-header nav .primary {
+    font-size: 0;
+    min-width: 40px;
+  }
+  .campus-header nav .primary svg {
+    font-size: 16px;
+  }
+  .campus-wrap {
+    width: calc(100% - 24px);
+  }
+  .board-filters {
+    grid-template-columns: 1fr;
+  }
+  .board-pagination {
+    flex-wrap: wrap;
+  }
+  .board-state-icon {
+    display: none;
+  }
+}
+
+.board-filters > .notice-search {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.campus-login-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.campus-form-page {
+  flex: 1;
+  padding-block: 32px 48px;
+}
+.campus-form-page > .campus-form {
+  max-width: 720px;
+  margin: auto;
+}
+
+.board-filters > .board-more-filters {
+  display: contents;
+}
+.board-more-filters > div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.board-filter-toggle {
+  display: none;
+}
+@media (max-width: 680px) {
+  .board-filters {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+  .board-filters .notice-search {
+    grid-column: 1;
+  }
+  .board-filter-toggle {
+    display: flex;
+    min-height: 43px;
+  }
+  .board-filters > .board-more-filters {
+    grid-column: 1/-1;
+    display: none;
+  }
+  .board-filters > .board-more-filters[data-open="true"] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+}
+@media (max-width: 360px) {
+  .board-filters > .board-more-filters[data-open="true"] {
+    grid-template-columns: 1fr;
+  }
+}

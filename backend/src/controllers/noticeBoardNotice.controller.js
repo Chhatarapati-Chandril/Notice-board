@@ -5,12 +5,12 @@ import ApiError from "../utils/ApiError.js";
 
 import { createAttachments } from "../models/noticeBoardAttachment.model.js";
 import { getAllowedAudiencesForRole } from "../services/noticeAudience.service.js";
+import { parseSavedNoticeIds } from "../validators/savedNoticeIds.js";
 import { devLog } from "../utils/logger.js";
 import {
   MIN_PAGE_NUMBER,
   DEFAULT_PAGE_SIZE,
   MAX_PAGE_SIZE,
-  AUDIENCES,
   AUDIENCE_VALUES,
 } from "../constants.js";
 
@@ -36,8 +36,12 @@ export const getNotices = asyncHandler(async (req, res) => {
   `;
   const params = [allowedAudiences];
 
-  // Notice age filter (apply only when no explicit date filter is used)
-  if (!date && !from && !to) {
+  if (tab === "saved") {
+    // Bookmarks belong to the client. IDs narrow the ordinary audience and soft-delete predicates.
+    const ids = parseSavedNoticeIds(req.query.ids);
+    params.push(ids);
+    where += ` AND n.id = ANY($${params.length}::integer[])`;
+  } else if (!date && !from && !to) {
     if (tab === "old") {
       where += " AND n.created_at < NOW() - INTERVAL '30 days'";
     } else {
@@ -86,7 +90,7 @@ export const getNotices = asyncHandler(async (req, res) => {
     FROM notices n
     JOIN notice_categories c ON c.id = n.notice_category_id
     ${where}
-    ORDER BY n.created_at DESC
+    ORDER BY n.created_at DESC, n.id DESC
     LIMIT $${params.length + 1} OFFSET $${params.length + 2}
     `,
     [...params, limit, offset],

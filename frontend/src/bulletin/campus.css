@@ -1,0 +1,6 @@
+/* Shared campus visual system: tokens and shell, notice ledger, record detail, forms and responsive behavior. */
+@import "./styles/foundation.css";
+@import "./styles/board.css";
+@import "./styles/record.css";
+@import "./styles/access.css";
+@import "./styles/responsive.css";

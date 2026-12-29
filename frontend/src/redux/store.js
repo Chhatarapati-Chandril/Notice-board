@@ -1,14 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
-import authReducer from "./authslice";
-import noticeReducer from "./noticeSlice";
+import auth from "./authslice";
 import { injectStore } from "./api";
 
-export const store = configureStore({
-  reducer: {
-     auth: authReducer,
-    notices: noticeReducer,
-  },
-});
-
-// 🔥 inject AFTER store creation
+export const store = configureStore({ reducer: { auth } });
 injectStore(store);

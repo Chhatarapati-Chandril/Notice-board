@@ -4,10 +4,13 @@ export const BCRYPT_SALT_ROUNDS = 10;
 
 export const PASSWORD_RESET_TOKEN_EXPIRY = "10m"
 
+// Cross-site production clients need None + Secure. Local same-site HTTP
+// cannot use that pair: browsers reject SameSite=None without Secure.
+const productionCookies = process.env.NODE_ENV === "production";
 export const cookieOptions = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
-  sameSite: "None",
+  secure: productionCookies,
+  sameSite: productionCookies ? "None" : "Lax",
 };
 
 export const MIN_PAGE_NUMBER = 1;

@@ -9,31 +9,28 @@ export const injectStore = (store) => {
 };
 
 const api = axios.create({
-  baseURL: `${import.meta.env.VITE_API_URL}/api/v1`,
+  baseURL: `${import.meta.env.VITE_API_URL || ""}/api/v1`,
   withCredentials: true,
 });
 
 // =======================
 // REQUEST INTERCEPTOR
 // =======================
-api.interceptors.request.use(
-  (config) => {
-    const token = reduxStore?.getState()?.auth?.token;
+api.interceptors.request.use((config) => {
+  const token = reduxStore?.getState()?.auth?.token;
 
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
 
-    if (!(config.data instanceof FormData)) {
-      config.headers["Content-Type"] = "application/json";
-    } else {
-      delete config.headers["Content-Type"];
-    }
+  if (!(config.data instanceof FormData)) {
+    config.headers["Content-Type"] = "application/json";
+  } else {
+    delete config.headers["Content-Type"];
+  }
 
-    return config;
-  },
-  Promise.reject
-);
+  return config;
+}, Promise.reject);
 
 // =======================
 // RESPONSE INTERCEPTOR
@@ -49,15 +46,15 @@ api.interceptors.response.use(
 
     // 🟢 PUBLIC AUTH ROUTES (do NOT auto-logout / redirect)
     const publicAuthRoutes = [
-      "/auth/login",
+      "/auth/student/login",
+      "/auth/professor/login",
       "/auth/admin/login",
+      "/auth/logout",
       "/auth/forgot-password",
       "/auth/reset-password",
     ];
 
-    if (publicAuthRoutes.some((route) =>
-      originalRequest.url.includes(route)
-    )) {
+    if (publicAuthRoutes.some((route) => originalRequest.url.includes(route))) {
       return Promise.reject(error);
     }
 
@@ -75,14 +72,17 @@ api.interceptors.response.use(
       try {
         const res = await api.post("/auth/refresh");
 
-        const { accessToken, role, userIdentifier } = res.data.data;
+        const { accessToken, role, userId } = res.data.data;
+        const previous = reduxStore.getState().auth;
+        const userIdentifier = userId && previous.userId === userId && previous.role === role ? previous.userIdentifier : null;
 
         reduxStore.dispatch(
           loginSuccess({
             token: accessToken,
             role,
             userIdentifier,
-          })
+            userId,
+          }),
         );
 
         originalRequest.headers.Authorization = `Bearer ${accessToken}`;
@@ -95,7 +95,7 @@ api.interceptors.response.use(
     }
 
     return Promise.reject(error);
-  }
+  },
 );
 
 export default api;

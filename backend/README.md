@@ -16,3 +16,17 @@ To add the initial admin, supply `NOTICE_ADMIN_EMAIL` and `NOTICE_ADMIN_PASSWORD
 ## Integration tests
 
 Use a **fresh, disposable** PostgreSQL database/Neon test branch; never run against production. Set `TEST_DATABASE_URL` and run `npm test`. The suite initializes that empty database, creates isolated synthetic fixtures, and covers SQL models and HTTP routes without sending mail or uploading files. For repeat runs use a new empty database.
+
+
+### Saved notices
+
+The browser stores bookmark IDs. Retrieve their list summaries with
+`GET /api/v1/noticeboard/notices?tab=saved&ids=12,27&page=1&limit=100`.
+Send at most 100 positive integer IDs per request; omit the request for an empty
+bookmark list. Missing or malformed IDs in saved mode return HTTP 400.
+
+Unlike the recent and archived views, saved mode has no default age cutoff. It
+still applies the current visitor’s audience rules, excludes deleted notices,
+and honors the usual search, category, date and pagination parameters. Results
+are ordered by publication date descending, then ID descending; totals count
+only the matching visible notices, not the number of IDs supplied.

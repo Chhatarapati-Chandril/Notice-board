@@ -1,0 +1,210 @@
+:root {
+  --campus-ink: #1c2942;
+  --campus-muted: #53606d;
+  --campus-paper: #fbfaf6;
+  --campus-panel: #fff;
+  --campus-rule: #cdd0cb;
+  --campus-soft: #f0f0e9;
+  --campus-rust: #9b3428;
+  --campus-accent: #213f57;
+  --campus-focus: #1465a7;
+  --campus-serif: Georgia, "Times New Roman", serif;
+  --campus-sans:
+    Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial,
+    sans-serif;
+  --campus-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --campus-width: 1200px;
+  --campus-radius: 4px;
+}
+.campus {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--campus-paper);
+  color: var(--campus-ink);
+  font-family: var(--campus-sans);
+  -webkit-font-smoothing: antialiased;
+}
+.campus *,
+.campus-header * {
+  box-sizing: border-box;
+}
+.campus-wrap {
+  width: min(var(--campus-width), calc(100% - clamp(36px, 9vw, 144px)));
+  margin-inline: auto;
+}
+.campus-header {
+  background: var(--campus-ink);
+  color: #fff;
+  border-top: 3px solid var(--campus-rust);
+  font-family: var(--campus-sans);
+  position: relative;
+  z-index: 2;
+}
+.campus-header-inner,
+.campus-header nav,
+.campus-brand,
+.campus-action,
+.campus-icon,
+.campus-footer > div,
+.campus-attachment,
+.campus-text-action,
+.notice-tools,
+.board-pagination,
+.board-pagination > div,
+.board-pagination label,
+.bulletin-audience a {
+  display: flex;
+  align-items: center;
+}
+.campus-header-inner,
+.campus-footer > div,
+.board-pagination {
+  justify-content: space-between;
+}
+.campus-header-inner {
+  min-height: 70px;
+  gap: 14px;
+}
+.campus-header nav,
+.campus-brand {
+  gap: 12px;
+}
+.campus-brand img {
+  object-fit: contain;
+  width: 40px;
+  height: 40px;
+  background: #fff;
+  border-radius: 2px;
+  padding: 3px;
+}
+.campus-brand span {
+  display: grid;
+  gap: 3px;
+}
+.campus-brand strong {
+  font-size: 17px;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+.campus-brand small {
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  color: #d3d9e2;
+}
+.campus-action,
+.campus-icon {
+  justify-content: center;
+  gap: 8px;
+  padding: 0 13px;
+  min-height: 42px;
+  border: 1px solid var(--campus-rule);
+  border-radius: var(--campus-radius);
+  font: 600 13px/1.2 var(--campus-sans);
+  cursor: pointer;
+  text-decoration: none;
+  background: transparent;
+  color: var(--campus-ink);
+}
+.campus-header .campus-action {
+  border-color: #637083;
+  color: #fff;
+}
+.campus-header .campus-action:hover {
+  background: #304059;
+}
+.campus-action.primary,
+.campus-submit {
+  background: var(--campus-ink);
+  color: white;
+}
+.campus-header .primary {
+  background: #fff;
+  color: var(--campus-ink);
+}
+.campus-header .primary:hover {
+  background: var(--campus-soft);
+}
+.campus-icon {
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+}
+.campus-icon svg {
+  width: 17px;
+  height: 17px;
+}
+.campus-icon:hover:not(:disabled) {
+  background: var(--campus-soft);
+}
+.campus-icon:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.campus-account {
+  position: relative;
+}
+.campus-account summary {
+  list-style: none;
+}
+.campus-account summary::-webkit-details-marker {
+  display: none;
+}
+.campus-account-panel {
+  position: absolute;
+  right: 0;
+  min-width: 195px;
+  max-width: min(280px, 82vw);
+  background: var(--campus-panel);
+  color: var(--campus-ink);
+  border: 1px solid var(--campus-rule);
+  padding: 8px;
+  box-shadow: 0 12px 30px #16203016;
+}
+.campus-account-panel > * {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 9px;
+  overflow-wrap: anywhere;
+}
+.campus-account-panel small {
+  color: var(--campus-muted);
+}
+.campus-account-panel a:hover,
+.campus-account-panel button:hover {
+  background: var(--campus-soft);
+}
+.campus-account-panel button {
+  cursor: pointer;
+}
+.campus-skip {
+  position: absolute;
+  left: 8px;
+  top: -100px;
+  background: white;
+  color: var(--campus-ink);
+  padding: 12px;
+  z-index: 10;
+}
+.campus-skip:focus {
+  top: 8px;
+}
+.campus-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+:where(.campus, .campus-header, .campus-form)
+  :is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--campus-focus);
+  outline-offset: 3px;
+}
+.campus-header :is(a, button, summary):focus-visible {
+  outline-color: #acd4ff;
+}

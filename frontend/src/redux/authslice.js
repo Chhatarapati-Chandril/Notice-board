@@ -11,9 +11,9 @@ const savedAuth = (() => {
 const initialState = {
   isAuthenticated: !!savedAuth,
   token: savedAuth?.token || null,
+  userId:savedAuth?.userId || null,
   role: savedAuth?.role || null,
   userIdentifier: savedAuth?.userIdentifier || null,
-  loading: true, // 🔴 IMPORTANT: start as true
 };
 
 const authSlice = createSlice({
@@ -24,8 +24,8 @@ const authSlice = createSlice({
       state.isAuthenticated = true;
       state.token = action.payload.token;
       state.role = action.payload.role;
+      state.userId=action.payload.userId || null;
       state.userIdentifier = action.payload.userIdentifier || null;
-      state.loading = false;
 
       localStorage.setItem("auth", JSON.stringify(action.payload));
     },
@@ -34,17 +34,13 @@ const authSlice = createSlice({
       state.isAuthenticated = false;
       state.token = null;
       state.role = null;
+      state.userId = null;
       state.userIdentifier = null;
-      state.loading = false;
 
       localStorage.removeItem("auth");
-    },
-
-    authChecked: (state) => {
-      state.loading = false;
     },
   },
 });
 
-export const { loginSuccess, logout, authChecked } = authSlice.actions;
+export const { loginSuccess, logout } = authSlice.actions;
 export default authSlice.reducer;

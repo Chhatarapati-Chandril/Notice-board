@@ -1,5 +1,7 @@
 # Notice Board – Technical Documentation
 
+[Campus Bulletin: design references, before/after previews and test guide](docs/campus-bulletin.md)
+
 ## Tech Stack
 ### Backend
 - Node.js

@@ -1,486 +1,311 @@
-import React, { useEffect, useState, useCallback } from "react";
-import HomeNav from "../components/HomeNav";
-import NoticeSidebar from "../components/NoticeSidebar";
-import axios from "../redux/api";
-import { FaEdit } from "react-icons/fa";
-import { useSearchParams } from "react-router-dom";
-import { FaBookmark, FaRegBookmark, FaSearch, FaTrash } from "react-icons/fa";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { useSearchParams, Link } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
-import FloatingButton from "../components/FloatingButton";
+import {
+  FiArrowLeft,
+  FiArrowRight,
+  FiBookmark,
+  FiArchive,
+  FiList,
+} from "react-icons/fi";
+import api from "../redux/api";
+import CampusShell from "../bulletin/CampusShell";
+import CampusDrawing from "../bulletin/CampusDrawing";
+import NoticeDetail from "../bulletin/NoticeDetail";
+import BoardFilters from "../bulletin/BoardFilters";
+import { NoticeList, BoardState } from "../bulletin/NoticeList";
+import {
+  VIEWS,
+  ROLES,
+  PAGE_SIZES,
+  loadListing,
+  parseFilters,
+  readSaved,
+  savedKey,
+  setFilters,
+} from "../bulletin/model";
+import useResource from "../bulletin/useResource";
 
-const CATEGORY_BADGE_CLASSES = {
-  RED: "bg-red-100 text-red-700",
-  ORANGE: "bg-orange-100 text-orange-700",
-  AMBER: "bg-amber-100 text-amber-700",
-  YELLOW: "bg-yellow-100 text-yellow-700",
-
-  LIME: "bg-lime-100 text-lime-700",
-  GREEN: "bg-green-100 text-green-700",
-  EMERALD: "bg-emerald-100 text-emerald-700",
-  TEAL: "bg-teal-100 text-teal-700",
-
-  CYAN: "bg-cyan-100 text-cyan-700",
-  SKY: "bg-sky-100 text-sky-700",
-  BLUE: "bg-blue-100 text-blue-700",
-  INDIGO: "bg-indigo-100 text-indigo-700",
-
-  VIOLET: "bg-violet-100 text-violet-700",
-  PURPLE: "bg-purple-100 text-purple-700",
-  FUCHSIA: "bg-fuchsia-100 text-fuchsia-700",
-  PINK: "bg-pink-100 text-pink-700",
-  ROSE: "bg-rose-100 text-rose-700",
-
-  SLATE: "bg-slate-100 text-slate-700",
-  GRAY: "bg-gray-100 text-gray-700",
-  ZINC: "bg-zinc-300 text-zinc-700",
-  NEUTRAL: "bg-neutral-100 text-neutral-700",
-  STONE: "bg-stone-200 text-stone-700",
-};
-
-function NoticeBoard() {
-  const [notices, setNotices] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedNotice, setSelectedNotice] = useState(null);
-  const [allNotices, setAllNotices] = useState([]);
-
-  const [pagination, setPagination] = useState({
-    page: 1,
-    limit: 10,
-    totalPages: 1,
-  });
-
-  const [limit, setLimit] = useState(10);
-
-  const { role, isAuthenticated } = useSelector((state) => state.auth);
-
-  const [selected, setSelected] = useState({
-    name: "All Notices",
-    id: null,
-  });
-
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedDate, setSelectedDate] = useState("");
-
-  const [bookmarkedIds, setBookmarkedIds] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("noticeBookmarks")) || [];
-    } catch {
-      return [];
-    }
-  });
-
-  const navigate = useNavigate();
-  const handlePostClick = () => navigate("/post-notice");
-
-  useEffect(() => {
-    axios
-      .get("/noticeboard/categories", { withCredentials: true })
-      .then((res) => setCategories(res.data.data))
-      .catch(console.error);
-  }, []);
-
-  const [searchParams] = useSearchParams();
-  const tab = searchParams.get("tab") || "recent";
-
-  const fetchNotices = useCallback(
-    async (page = 1) => {
-      setLoading(true);
-      try {
-        const params = { page, limit, tab };
-
-        if (searchTerm) params.search = searchTerm;
-        if (selectedDate) params.date = selectedDate;
-        if (selected.id && selected.id !== "BOOKMARKS") {
-          params.categoryId = selected.id;
-        }
-
-        if (role === "GUEST") {
-          params.audience = "PUBLIC";
-        }
-
-        // 🚨 BOOKMARK MODE: fetch ALL
-        if (selected.id === "BOOKMARKS") {
-          const res = await axios.get("/noticeboard/notices", {
-            params: { page: 1, limit: 10000 }, // or a high safe number
-            withCredentials: true,
-          });
-          setAllNotices(res.data.data.items);
-        } else {
-          const res = await axios.get("/noticeboard/notices", {
-            params,
-            withCredentials: true,
-          });
-          setNotices(res.data.data.items);
-          setPagination(res.data.data.pagination);
-        }
-      } finally {
-        setLoading(false);
-      }
-    },
-    [searchTerm, selectedDate, selected.id, limit, tab, role],
+const getCategories = (signal) =>
+  api.get("/noticeboard/categories", { signal }).then((r) => r.data.data);
+const ICONS = { recent: FiList, old: FiArchive, saved: FiBookmark };
+const EMPTY = [];
+export default function NoticeBoard() {
+  const { role, userIdentifier, userId } = useSelector((s) => s.auth);
+  const key = savedKey(role, userId ? "id:"+userId : userIdentifier);
+  return <Board key={key} role={role || "GUEST"} storageKey={key} />;
+}
+function Board({ role, storageKey }) {
+  const [params, setParams] = useSearchParams(),
+    query = useMemo(() => parseFilters(params), [params]);
+  const [saved, setSaved] = useState(() => readSaved(storageKey, localStorage));
+  const [selected, setSelected] = useState(null),
+    [message, setMessage] = useState("");
+  const opener = useRef(null);
+  const openNotice = (id, el) => {
+    opener.current = el;
+    setSelected(id);
+  };
+  const closeNotice = () => {
+    setSelected(null);
+    requestAnimationFrame(() => opener.current?.focus());
+  };
+  const ids = query.tab === "saved" ? saved : EMPTY;
+  const listing = useResource(
+    useCallback((signal) => loadListing(api, query, ids, signal), [query, ids]),
   );
-
-  useEffect(() => {
-    const t = setTimeout(() => fetchNotices(1), 300);
-    return () => clearTimeout(t);
-  }, [fetchNotices]);
-
-  useEffect(() => {
-    localStorage.setItem("noticeBookmarks", JSON.stringify(bookmarkedIds));
-  }, [bookmarkedIds]);
-
-  const toggleBookmark = (id) => {
-    setBookmarkedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
-  };
-
-  const handleNoticeClick = async (notice) => {
+  const categories = useResource(getCategories);
+  const detail = useResource(
+    useMemo(
+      () =>
+        selected !== null
+          ? (signal) =>
+              api
+                .get("/noticeboard/notices/" + selected, { signal })
+                .then((r) => r.data.data)
+          : null,
+      [selected],
+    ),
+  );
+  const view = VIEWS[query.tab],
+    rows = listing.data?.items || EMPTY,
+    pager = listing.data?.pagination,
+    pages = Math.max(1, pager?.totalPages || 0);
+  const filtered = !!(query.search || query.date || query.category),
+    clear = () => update({ q: "", date: "", category: "" });
+  const update = (changes) => setParams((p) => setFilters(p, changes));
+  const toggle = (id) => {
+    const next = saved.includes(id)
+      ? saved.filter((n) => n !== id)
+      : [...saved, id];
+    setSaved(next);
     try {
-      const res = await axios.get(`/noticeboard/notices/${notice.id}`, {
-        withCredentials: true,
-      });
-      setSelectedNotice(res.data.data);
+      localStorage.setItem(storageKey, JSON.stringify(next));
     } catch {
-      alert("Failed to load notice details");
+      setMessage(
+        "Saved for this visit only; your browser storage is unavailable.",
+      );
     }
   };
-
-  // ✅ DELETE NOTICE (ADMIN ONLY)
-  const handleDeleteNotice = async (e, noticeId) => {
-    e.stopPropagation();
-
-    if (!window.confirm("Are you sure you want to delete this notice?")) {
+  const remove = async (n) => {
+    if (!window.confirm(`Delete “${n.title}”? This removes it from the board.`))
       return;
-    }
-
     try {
-      await axios.delete(`/noticeboard/notices/${noticeId}`, {
-        withCredentials: true,
-      });
-
-      fetchNotices(pagination.page);
+      await api.delete("/noticeboard/notices/" + n.id);
+      setMessage("Notice deleted.");
+      if (rows.length === 1 && query.page > 1) update({ page: query.page - 1 });
+      else listing.retry();
     } catch {
-      alert("Failed to delete notice");
+      setMessage("The notice couldn’t be deleted. Please try again.");
     }
   };
-
-  const formatDate = (d) => new Date(d).toLocaleDateString("en-GB");
-
-  const bookmarkedNotices = allNotices.filter((n) =>
-    bookmarkedIds.includes(n.id),
-  );
-
-  const bookmarkStartIndex = (pagination.page - 1) * limit;
-  const bookmarkEndIndex = bookmarkStartIndex + limit;
-
-  const paginatedBookmarks = bookmarkedNotices.slice(
-    bookmarkStartIndex,
-    bookmarkEndIndex,
-  );
-
-  const displayNotices =
-    selected.id === "BOOKMARKS" ? paginatedBookmarks : notices;
-
-  const visibleTotalPages = Math.max(1, pagination.totalPages);
-
-  useEffect(() => {
-    if (selected.id === "BOOKMARKS") {
-      setPagination((prev) => ({
-        ...prev,
-        page: 1,
-        totalPages: Math.max(1, Math.ceil(bookmarkedNotices.length / limit)),
-      }));
-    }
-  }, [selected.id, bookmarkedNotices.length, limit]);
-
   return (
-    <>
-      <HomeNav title="Notice Board" />
-
-      <div className="flex min-h-screen bg-[#f3f5f9] pt-20 gap-4 px-2 md:px-6">
-        <NoticeSidebar
-          selected={selected}
-          setSelected={setSelected}
-          options={[
-            { name: "All Notices", id: null },
-            { name: "Bookmarks", id: "BOOKMARKS" },
-            { name: "Old Notices", id: "OLD" },
-            ...categories.map((c) => ({ name: c.name, id: c.id })),
-          ]}
-        />
-
-        <div className="flex-1 p-3 md:p-6 overflow-auto">
-          <div className="bg-white rounded-xl p-6 shadow-md">
-            {/* Filters */}
-            <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 mb-6">
-              <div className="flex gap-4">
-                <input
-                  type="date"
-                  value={selectedDate}
-                  max={new Date().toLocaleDateString("en-CA")}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                  className="border cursor-pointer px-3 py-2 rounded-md text-sm"
-                />
-
-                <div className="relative w-72">
-                  <input
-                    type="text"
-                    placeholder="Search notices..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="border px-3 py-2 pr-10 rounded-md w-full text-sm"
-                  />
-                  <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
+    <CampusShell>
+      <main id="main" className="campus-wrap bulletin-main">
+        <section className="bulletin-mast">
+          <div>
+            <p className="campus-kicker">
+              <span className="press-rule" /> Campus communications
+            </p>
+            <h1>
+              Campus Bulletin<span>.</span>
+            </h1>
+            <p>
+              Academic notices, examinations and announcements from across the
+              institute.
+            </p>
+          </div>
+          <CampusDrawing />
+        </section>
+        <div className="bulletin-layout">
+          <aside className="bulletin-sidebar">
+            <p className="campus-kicker">Browse the board</p>
+            <nav aria-label="Notice collections">
+              {Object.entries(VIEWS).map(([key, { label }]) => {
+                const Icon = ICONS[key];
+                return (
+                  <Link
+                    key={key}
+                    to={{
+                      pathname: "/noticeboard",
+                      search: setFilters(params, {
+                        tab: key,
+                        date: "",
+                        category: "",
+                        q: "",
+                      }).toString(),
+                    }}
+                    aria-current={key === query.tab ? "page" : undefined}
+                  >
+                    <Icon aria-hidden="true" />
+                    {label}
+                  </Link>
+                );
+              })}
+            </nav>
+            <div className="bulletin-audience">
+              <span className="campus-kicker">Your access</span>
+              <strong>{ROLES[role]} board</strong>
+              <p>
+                {role === "GUEST"
+                  ? "You’re reading public notices. Sign in for announcements shared with your campus role."
+                  : "Notices visible to your campus role appear here."}
+              </p>
+              {role === "GUEST" && (
+                <Link to="/login">
+                  Campus sign in <FiArrowRight aria-hidden="true" />
+                </Link>
+              )}
+            </div>
+          </aside>
+          <section className="bulletin-feed" aria-labelledby="feed-title">
+            <div className="feed-heading">
+              <div>
+                <h2 id="feed-title">{view.title}</h2>
+                <p>
+                  {query.date
+                    ? "Showing the selected publication date."
+                    : view.note}
+                </p>
+              </div>
+              {pager && (
+                <span className="result-count" aria-live="polite">
+                  {pager.totalItems}{" "}
+                  {pager.totalItems === 1 ? "notice" : "notices"}
+                </span>
+              )}
+            </div>
+            <BoardFilters
+              key={query.search}
+              query={query}
+              categories={categories.data || EMPTY}
+              categoryState={categories.state}
+              retryCategories={categories.retry}
+              update={update}
+            />
+            {filtered && (
+              <div className="board-filter-status">
+                {query.search && <span>Results for “{query.search}” </span>}
+                <button className="campus-text-action" onClick={clear}>
+                  Clear filters
+                </button>
+              </div>
+            )}
+            {message && (
+              <p role="status" className="board-filter-status">
+                {message}
+              </p>
+            )}
+            {listing.state === "loading" ? (
+              <BoardState
+                title="Loading notices…"
+                note="Retrieving the latest entries."
+              />
+            ) : listing.state === "error" ? (
+              <BoardState
+                error
+                title="The board couldn’t load."
+                note="Your filters are still here. Try again to reconnect."
+                action={listing.retry}
+                label="Retry"
+              />
+            ) : rows.length > 0 ? (
+              <NoticeList
+                items={rows}
+                saved={saved}
+                onOpen={openNotice}
+                onSave={toggle}
+                admin={role === "ADMIN"}
+                onDelete={remove}
+              />
+            ) : query.page > pages ? (
+              <BoardState
+                title="This page is no longer available."
+                note="The number of notices has changed."
+                action={() => update({ page: 1 })}
+                label="Go to first page"
+              />
+            ) : filtered ? (
+              <BoardState
+                title="No notices match these filters."
+                note="Try a different title, category or publication date."
+                action={clear}
+                label="Clear filters"
+              />
+            ) : query.tab === "saved" ? (
+              <BoardState
+                title="No saved notices to show."
+                note="Use the bookmark beside a notice to keep it on this device."
+              />
+            ) : (
+              <BoardState
+                title={
+                  query.tab === "old"
+                    ? "No archived notices yet."
+                    : "No current notices yet."
+                }
+                note={
+                  query.tab === "old"
+                    ? "Notices move to the archive after 30 days."
+                    : "When notices are published for your audience, they’ll appear here."
+                }
+                action={() =>
+                  update({ tab: query.tab === "recent" ? "old" : "recent" })
+                }
+                label={
+                  query.tab === "recent"
+                    ? "Browse the archive"
+                    : "View current notices"
+                }
+              />
+            )}
+            {pager && pager.totalItems > 0 && (
+              <div className="board-pagination">
+                <label>
+                  Per page{" "}
+                  <select
+                    value={query.limit}
+                    onChange={(e) => update({ limit: e.target.value })}
+                  >
+                    {PAGE_SIZES.map((n) => (
+                      <option key={n}>{n}</option>
+                    ))}
+                  </select>
+                </label>
+                <div>
+                  <button
+                    className="campus-icon"
+                    disabled={query.page <= 1}
+                    onClick={() => update({ page: query.page - 1 })}
+                    aria-label="Previous page"
+                  >
+                    <FiArrowLeft />
+                  </button>
+                  <span>
+                    Page {query.page} of {pages}
+                  </span>
+                  <button
+                    className="campus-icon"
+                    disabled={query.page >= pages}
+                    onClick={() => update({ page: query.page + 1 })}
+                    aria-label="Next page"
+                  >
+                    <FiArrowRight />
+                  </button>
                 </div>
               </div>
-
-              <div className="flex items-center gap-2 text-sm">
-                <span className="text-gray-600">Show</span>
-                <select
-                  value={limit}
-                  onChange={(e) => {
-                    setLimit(Number(e.target.value));
-                    fetchNotices(1);
-                  }}
-                  className="border px-3 py-2 cursor-pointer rounded-md"
-                >
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                  <option value={30}>30</option>
-                  <option value={50}>50</option>
-                </select>
-                <span className="text-gray-600">entries</span>
-              </div>
-            </div>
-
-            {/* Table */}
-            <div className="overflow-x-auto">
-              <table className="min-w-175 w-full border border-black border-collapse text-sm">
-                <thead className="bg-gray-100">
-                  <tr>
-                    <th className="border border-black px-4 py-3"></th>
-                    <th className="border border-black px-4 py-3">Category</th>
-                    <th className="border border-black px-4 py-3">Notice</th>
-                    <th className="border border-black px-4 py-3">Date</th>
-                    {role === "ADMIN" && (
-                      <th className="border border-black px-4 py-3"></th>
-                    )}
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {loading ? (
-                    <tr>
-                      <td colSpan="5" className="py-8 text-center">
-                        Loading…
-                      </td>
-                    </tr>
-                  ) : displayNotices.length === 0 ? (
-                    <tr>
-                      <td colSpan={role === "ADMIN" ? 5 : 4} className="py-8 text-center text-gray-500">
-                        No notices found.
-                      </td>
-                    </tr>
-                  ) : (
-                    displayNotices.map((n) => (
-                      <tr
-                        key={n.id}
-                        onClick={() => handleNoticeClick(n)}
-                        className="cursor-pointer hover:bg-gray-50"
-                      >
-                        <td
-                          className="border border-black px-4 py-3"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleBookmark(n.id);
-                          }}
-                        >
-                          <div className="flex items-center justify-center">
-                            {bookmarkedIds.includes(n.id) ? (
-                              <FaBookmark className="text-blue-500" />
-                            ) : (
-                              <FaRegBookmark className="text-gray-400" />
-                            )}
-                          </div>
-                        </td>
-
-                        <td className="border border-black px-4 py-3">
-                          <span
-                            className={`px-2 py-1 rounded text-xs ${
-                              CATEGORY_BADGE_CLASSES[n.category?.badgeClass] ??
-                              "bg-gray-100 text-gray-700"
-                            }`}
-                          >
-                            {n.category?.name}
-                          </span>
-                        </td>
-
-                        <td className="border border-black px-4 py-3">
-                          {n.title}
-                        </td>
-
-                        <td className="border border-black px-4 py-3">
-                          {formatDate(n.created_at)}
-                        </td>
-
-                        {role === "ADMIN" && (
-                          <td className="border border-black px-4 py-3">
-                            <div className="flex items-center justify-center gap-4">
-                              <FaEdit
-                                className="text-green-600 hover:text-green-800 cursor-pointer"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  navigate(`/noticeboard/edit/${n.id}`);
-                                }}
-                              />
-                              <FaTrash
-                                className="text-red-500 hover:text-red-700 cursor-pointer"
-                                onClick={(e) => handleDeleteNotice(e, n.id)}
-                              />
-                            </div>
-                          </td>
-                        )}
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Pagination */}
-            <div className="flex justify-between items-center mt-6">
-              <button
-                disabled={loading || pagination.page <= 1}
-                onClick={() =>
-                  selected.id === "BOOKMARKS"
-                    ? setPagination((p) => ({ ...p, page: p.page - 1 }))
-                    : fetchNotices(pagination.page - 1)
-                }
-                className="px-4 py-2 border rounded disabled:opacity-50 cursor-pointer "
-              >
-                Previous
-              </button>
-
-              <span className="text-sm">
-                Page <strong>{pagination.page}</strong> of{" "}
-                <strong>{visibleTotalPages}</strong>
-              </span>
-
-              <button
-                disabled={loading || pagination.page >= visibleTotalPages}
-                onClick={() =>
-                  selected.id === "BOOKMARKS"
-                    ? setPagination((p) => ({ ...p, page: p.page + 1 }))
-                    : fetchNotices(pagination.page + 1)
-                }
-                className="px-4 py-2 border rounded disabled:opacity-50 cursor-pointer"
-              >
-                Next
-              </button>
-            </div>
-          </div>
+            )}
+          </section>
         </div>
-      </div>
-
-      {isAuthenticated && role === "ADMIN" && (
-        <FloatingButton onClick={handlePostClick} />
+      </main>
+      {selected !== null && (
+        <NoticeDetail
+          item={detail.data}
+          state={detail.state}
+          onRetry={detail.retry}
+          onClose={closeNotice}
+        />
       )}
-
-      {/* NOTICE MODAL */}
-      {selectedNotice &&
-        (() => {
-          const attachments = Array.isArray(selectedNotice.files)
-            ? selectedNotice.files
-            : Array.isArray(selectedNotice.attachments)
-              ? selectedNotice.attachments
-              : [];
-
-          return (
-            <div
-              className="fixed inset-0 bg-black/40 flex items-center justify-center z-50"
-              onClick={() => setSelectedNotice(null)}
-            >
-              <div
-                className="bg-white w-162.5 max-h-[85vh] overflow-y-auto rounded-xl p-6 relative"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <button
-                  className="absolute top-3 right-4 text-xl cursor-pointer"
-                  onClick={() => setSelectedNotice(null)}
-                >
-                  ✕
-                </button>
-
-                <h2 className="text-2xl font-semibold mb-1">
-                  {selectedNotice.title}
-                </h2>
-
-                <p className="text-sm text-gray-500 mb-4">
-                  {formatDate(selectedNotice.created_at)}
-                </p>
-
-                {selectedNotice.content && (
-                  <div className="whitespace-pre-line mb-6 text-gray-800">
-                    {selectedNotice.content}
-                  </div>
-                )}
-
-                {attachments.length > 0 && (
-                  <div>
-                    <h3 className="font-semibold mb-3 text-lg">Attachments</h3>
-                    <ul className="space-y-2">
-                      {attachments.map((file, index) => {
-                        const fileName =
-                          file.original_name ||
-                          file.originalName ||
-                          file.name ||
-                          `Attachment ${index + 1}`;
-
-                        const fileUrl =
-                          file.file_url || file.fileUrl || file.url;
-
-                        if (!fileUrl) return null;
-
-                        return (
-                          <li
-                            key={file.id || index}
-                            className="border rounded-lg p-3 flex justify-between items-center"
-                          >
-                            <span className="truncate max-w-[70%]">
-                              {fileName}
-                            </span>
-                            <div className="flex gap-4">
-                              <a
-                                href={fileUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-blue-600 hover:underline"
-                              >
-                                Open
-                              </a>
-                              <a
-                                href={fileUrl}
-                                download
-                                className="text-gray-600 hover:underline"
-                              >
-                                Download
-                              </a>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            </div>
-          );
-        })()}
-    </>
+    </CampusShell>
   );
 }
-
-export default NoticeBoard;
