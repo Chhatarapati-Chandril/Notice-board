@@ -1,6 +1,5 @@
 import { v2 as cloudinary } from "cloudinary";
-import fs from "fs/promises";
-import { devError, devLog } from "./logger.js";
+import ApiError from "./ApiError.js";
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -8,33 +7,25 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-export const uploadOnCloudinary = async (localFilePath) => {
-  if (!localFilePath) return null;
-
+export async function uploadNoticeFile(file) {
   try {
-    // upload file on cloudinary
-    const response = await cloudinary.uploader.upload(localFilePath, {
-      resource_type: "auto",
-    });
-    devLog("file is uploaded on cloudinary", response.public_id);
-    devLog(response);
-
-    return {
-      url: response.secure_url,
-      publicId: response.public_id,
-      format: response.format,
-      bytes: response.bytes,
-      resourceType: response.resource_type,
-    };
-  } catch (error) {
-    devError("Cloudinary upload failed:", error.message);
-    return null;
-  } finally {
-    // ALWAYS clean up local file if it exists
-    try {
-      await fs.unlink(localFilePath);
-    } catch (error) {
-      devError("Failed to delete temp file:", error.message);
+    // Let storage assign a fresh public ID. Never overwrite or claim an existing asset.
+    const result = await cloudinary.uploader.upload(file.path, { resource_type: "auto", overwrite: false });
+    if (result.existing || !result.public_id || !result.secure_url || !result.resource_type) {
+      throw new Error("Storage did not confirm a newly created attachment");
     }
+    return {
+      originalName: file.originalname,
+      url: result.secure_url,
+      publicId: result.public_id,
+      resourceType: result.resource_type,
+    };
+  } catch {
+    throw new ApiError(502, "Attachment upload failed. The notice was not published.");
   }
-};
+}
+
+export async function discardUpload({ publicId, resourceType }) {
+  const { result } = await cloudinary.uploader.destroy(publicId, { resource_type: resourceType });
+  if (result !== "ok" && result !== "not found") throw new Error("Storage did not confirm attachment removal");
+}
