@@ -5,6 +5,7 @@ import ApiError from "../utils/ApiError.js";
 
 import { publishNotice } from "../services/noticePublication.service.js";
 import { getAllowedAudiencesForRole } from "../services/noticeAudience.service.js";
+import { devLog } from "../utils/logger.js";
 import {
   MIN_PAGE_NUMBER,
   DEFAULT_PAGE_SIZE,
@@ -184,6 +185,7 @@ export const getNoticeById = asyncHandler(async (req, res) => {
 
 export const createNotice = asyncHandler(async (req, res) => {
   const noticeId = await publishNotice(req.body, req.files || [], req.user.id);
+  devLog("Notice published:", noticeId);
 
   return res
     .status(201)
