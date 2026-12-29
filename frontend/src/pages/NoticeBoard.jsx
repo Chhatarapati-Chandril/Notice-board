@@ -184,6 +184,8 @@ function NoticeBoard() {
   const displayNotices =
     selected.id === "BOOKMARKS" ? paginatedBookmarks : notices;
 
+  const visibleTotalPages = Math.max(1, pagination.totalPages);
+
   useEffect(() => {
     if (selected.id === "BOOKMARKS") {
       setPagination((prev) => ({
@@ -276,6 +278,12 @@ function NoticeBoard() {
                         Loading…
                       </td>
                     </tr>
+                  ) : displayNotices.length === 0 ? (
+                    <tr>
+                      <td colSpan={role === "ADMIN" ? 5 : 4} className="py-8 text-center text-gray-500">
+                        No notices found.
+                      </td>
+                    </tr>
                   ) : (
                     displayNotices.map((n) => (
                       <tr
@@ -345,7 +353,7 @@ function NoticeBoard() {
             {/* Pagination */}
             <div className="flex justify-between items-center mt-6">
               <button
-                disabled={pagination.page === 1}
+                disabled={loading || pagination.page <= 1}
                 onClick={() =>
                   selected.id === "BOOKMARKS"
                     ? setPagination((p) => ({ ...p, page: p.page - 1 }))
@@ -358,11 +366,11 @@ function NoticeBoard() {
 
               <span className="text-sm">
                 Page <strong>{pagination.page}</strong> of{" "}
-                <strong>{pagination.totalPages}</strong>
+                <strong>{visibleTotalPages}</strong>
               </span>
 
               <button
-                disabled={pagination.page === pagination.totalPages}
+                disabled={loading || pagination.page >= visibleTotalPages}
                 onClick={() =>
                   selected.id === "BOOKMARKS"
                     ? setPagination((p) => ({ ...p, page: p.page + 1 }))
