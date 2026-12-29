@@ -3,9 +3,8 @@ import asyncHandler from "../utils/asyncHandler.js";
 import ApiResponse from "../utils/ApiResponse.js";
 import ApiError from "../utils/ApiError.js";
 
-import { createAttachments } from "../models/noticeBoardAttachment.model.js";
+import { publishNotice } from "../services/noticePublication.service.js";
 import { getAllowedAudiencesForRole } from "../services/noticeAudience.service.js";
-import { devLog } from "../utils/logger.js";
 import {
   MIN_PAGE_NUMBER,
   DEFAULT_PAGE_SIZE,
@@ -184,41 +183,13 @@ export const getNoticeById = asyncHandler(async (req, res) => {
 });
 
 export const createNotice = asyncHandler(async (req, res) => {
-  devLog("USER:", req.user);
-  devLog("BODY:", req.body);
-  devLog("FILES:", req.files);
-
-  const { title, content, categoryId, audience } = req.body;
-
-  if (!title || title.trim() === "" || !categoryId || !audience) {
-    throw new ApiError(400, "Title, category and audience are required");
-  }
-
-  const parsedCategoryId = Number(categoryId);
-  if (Number.isNaN(parsedCategoryId)) {
-    throw new ApiError(400, "Invalid category");
-  }
-
-  if (!AUDIENCE_VALUES.includes(audience)) {
-    throw new ApiError(400, "Invalid audience value");
-  }
-
-  const result = await pool.query(
-    `
-    INSERT INTO notices
-    (title, content, notice_category_id, audience, posted_by)
-    VALUES ($1, $2, $3, $4, $5) RETURNING id
-    `,
-    [title, content || null, parsedCategoryId, audience, req.user.id],
-  );
-
-  await createAttachments(result.rows[0].id, req.files || []);
+  const noticeId = await publishNotice(req.body, req.files || [], req.user.id);
 
   return res
     .status(201)
     .json(
       new ApiResponse(
-        { noticeId: result.rows[0].id },
+        { noticeId },
         "Notice created successfully",
       ),
     );

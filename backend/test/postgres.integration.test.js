@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { randomBytes, randomUUID } from "node:crypto";
 import bcrypt from "bcrypt";
+import { testNoticePublication } from "../test-support/noticePublication.js";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 
@@ -154,4 +155,7 @@ test("PostgreSQL models and Notice Board HTTP flows", { skip: !databaseUrl }, as
   await tokens.deleteAllRefreshTokens(professorId,"PROFESSOR");
   const deleted = await pool.query("DELETE FROM password_reset_otp WHERE expires_at < NOW() - ($1::integer * INTERVAL '1 day')",[10]);
   assert.equal(deleted.rowCount,0);
+
+  await testNoticePublication(t, { origin, noticePath, pool, categoryId, adminCookie: adminSession.cookies });
+
 });
