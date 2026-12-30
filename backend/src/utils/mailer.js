@@ -1,4 +1,5 @@
 import Brevo from "@getbrevo/brevo";
+import { resolveNoticeBoardBranding } from "../templates/noticeBoardEmail.branding.js";
 import ApiError from "./ApiError.js";
 import { devError, devLog } from "./logger.js";
 
@@ -30,7 +31,7 @@ export const sendEmail = async ({ to, subject, text, html }) => {
     if (html) sendSmtpEmail.htmlContent = html;
     if (text) sendSmtpEmail.textContent = text;
     sendSmtpEmail.sender = {
-      name: "Notice Board",
+      name: resolveNoticeBoardBranding().serviceName,
       email: process.env.EMAIL_FROM,
     };
     sendSmtpEmail.to = [{ email: to }];

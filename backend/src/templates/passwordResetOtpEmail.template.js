@@ -8,9 +8,10 @@ import {
 import { resolveNoticeBoardBranding, noticeBoardTextIdentity, noticeBoardTextFooter } from "./noticeBoardEmail.branding.js";
 
 export const passwordResetOtpEmail = (otp, { recipientName = "Notice Board user", branding = resolveNoticeBoardBranding() } = {}) => {
+  const team = `${branding.serviceName} Team`;
   const heading = "Password reset verification";
   return {
-    subject: "Notice Board | Password reset verification",
+    subject: `${branding.serviceName} | Password reset verification`,
     text: [
       ...noticeBoardTextIdentity(branding),
       "",
@@ -26,7 +27,7 @@ export const passwordResetOtpEmail = (otp, { recipientName = "Notice Board user"
       "Important: Do not share this code with anyone. If you did not request a password reset, you can safely ignore this email.",
       "",
       "Regards,",
-      "Notice Board Team",
+      team,
       "",
       ...noticeBoardTextFooter(branding),
     ].join("\n"),
@@ -41,7 +42,7 @@ export const passwordResetOtpEmail = (otp, { recipientName = "Notice Board user"
         emailVerificationCode(otp),
         emailParagraph("This code is valid for <strong>10 minutes.</strong>"),
         emailParagraph("<strong>Important:</strong> Do not share this code with anyone. If you did not request a password reset, you can safely ignore this email."),
-        emailParagraph("Regards,<br>Notice Board Team"),
+        emailParagraph(`Regards,<br>${escapeEmailHtml(team)}`),
       ].join("\n"),
     }),
   };
