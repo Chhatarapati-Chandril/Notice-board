@@ -12,6 +12,7 @@ import {
   withReturnTo,
   returnFromSearch,
   pageTitle,
+  updateCollectionLocation,
 } from "../src/bulletin/routes.js";
 import { parseFilters } from "../src/bulletin/model.js";
 
@@ -141,5 +142,46 @@ test("the real campus home is the default sign-in return; explicit and legacy bo
       )[1],
     ),
     "/noticeboard/archive?q=x",
+  );
+});
+
+test("filter changes compose with the latest committed collection URL and respect route boundaries", () => {
+  let location = { pathname: "/noticeboard", search: "?page=4" };
+  location = updateCollectionLocation(location, { q: "Course" });
+  location = updateCollectionLocation(location, { category: "1" });
+  location = updateCollectionLocation(location, { date: "2026-12-26" });
+  assert.equal(
+    hrefOf(location),
+    "/noticeboard?q=Course&category=1&date=2026-12-26",
+  );
+  location = updateCollectionLocation(location, { page: 2 });
+  assert.equal(
+    hrefOf(location),
+    "/noticeboard?q=Course&category=1&date=2026-12-26&page=2",
+  );
+  assert.equal(
+    hrefOf(
+      updateCollectionLocation(
+        { pathname: "/noticeboard/archive", search: "?q=x" },
+        { category: "2" },
+      ),
+    ),
+    "/noticeboard/archive?q=x&category=2",
+  );
+  assert.equal(
+    hrefOf(
+      updateCollectionLocation(
+        { pathname: "/noticeboard/notices/2", search: "?tab=saved&q=x" },
+        { category: "3" },
+      ),
+    ),
+    "/noticeboard/saved?q=x&category=3",
+  );
+  assert.equal(
+    updateCollectionLocation(
+      { pathname: "/login", search: "" },
+      { q: "stale" },
+    ),
+    null,
   );
 });

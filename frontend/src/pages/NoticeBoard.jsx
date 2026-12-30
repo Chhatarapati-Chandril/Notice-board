@@ -30,6 +30,7 @@ import {
   detailLocation,
   hrefOf,
   withReturnTo,
+  updateCollectionLocation,
 } from "../bulletin/routes";
 
 const getCategories = (signal) =>
@@ -122,10 +123,12 @@ function Board({ role, storageKey }) {
     pages = Math.max(1, pager?.totalPages || 0);
   const filtered = !!(query.search || query.date || query.category),
     clear = () => update({ q: "", date: "", category: "" });
-  const update = (changes) =>
-    navigate(
-      collectionLocation(changes.tab ?? query.tab, setFilters(params, changes)),
-    );
+  const update = (changes) => {
+    // BrowserRouter commits history synchronously, while the next render may
+    // still be pending. Read the live URL at the event to compose rapid edits.
+    const destination = updateCollectionLocation(window.location, changes);
+    if (destination) navigate(destination);
+  };
   const toggle = (id) => {
     const next = saved.includes(id)
       ? saved.filter((n) => n !== id)
