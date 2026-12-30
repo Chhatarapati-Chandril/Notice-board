@@ -60,3 +60,23 @@ test("transactional mail passes both representations to its mocked transport", a
   assert.equal(payload.htmlContent, content.html);
   assert.equal(payload.textContent, content.text);
 });
+
+
+test("provider failures retain a clear retry message and minimal operational log", async (t) => {
+  const { default: Brevo } = await import("@getbrevo/brevo");
+  const { sendEmail } = await import("../src/utils/mailer.js");
+  const log = t.mock.method(console, "error", () => {});
+  t.mock.method(Brevo.TransactionalEmailsApi.prototype, "sendTransacEmail", async () => {
+    const error = new Error("synthetic upstream diagnostic");
+    error.statusCode = 503;
+    throw error;
+  });
+  const content = passwordResetOtpEmail(String(randomInt(100000, 1000000)));
+  await assert.rejects(sendEmail({ ...content, to: "synthetic@example.invalid" }), {
+    statusCode: 500,
+    message: "Unable to send the verification email right now. Please try again shortly.",
+  });
+  assert.deepEqual(log.mock.calls.map((call) => call.arguments), [
+    ["Transactional email request failed", { statusCode: 503 }],
+  ]);
+});

@@ -12,7 +12,6 @@ import {
 import { updateStudentPassword } from "../models/student.model.js";
 import { updateProfessorPassword } from "../models/professor.model.js";
 
-import { devLog } from "../utils/logger.js";
 import ApiError from "../utils/ApiError.js";
 import { sendEmail } from "../utils/mailer.js";
 
@@ -35,8 +34,6 @@ export const sendPasswordResetOtp = async ({ userId, userType, email, resetConte
     expiresAt,
     resetContext
   });
-
-  devLog("OTP: ", otp);
 
   await sendEmail({
     to: email,
