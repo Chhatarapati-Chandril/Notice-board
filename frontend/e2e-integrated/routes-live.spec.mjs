@@ -108,7 +108,9 @@ test("a guest opening the old publisher route can sign in and reach the real can
   await expect(
     page.getByRole("heading", { name: "Publisher sign in" }),
   ).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("Your session ended");
+  await expect(page.getByRole("main").getByRole("status")).toContainText(
+    "Your session ended",
+  );
   expect(new URL(page.url()).searchParams.get("returnTo")).toBe(
     "/noticeboard/publish",
   );
