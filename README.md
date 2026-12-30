@@ -2,6 +2,8 @@
 
 [Campus Bulletin: design references, before/after previews and test guide](docs/campus-bulletin.md)
 
+[Vercel frontend deployment and release checklist](docs/vercel-deployment.md)
+
 ## Tech Stack
 ### Backend
 - Node.js

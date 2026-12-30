@@ -10,7 +10,8 @@ export const passwordResetOtpEmail = (otp) => {
     subject: "Notice Board | Password reset verification",
     text: [
       "NOTICE BOARD",
-      "IIIT Sonepat campus portal · Student-built pilot",
+      "For the campus community at Indian Institute of Information Technology, Sonepat",
+      "Independent student-built pilot",
       "",
       heading,
       "",

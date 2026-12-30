@@ -41,7 +41,7 @@ export const noticeBoardEmailLayout = ({ heading, preheader, content }) => `<!do
           <tr>
             <td style="padding:26px 28px 0;">
               <p style="margin:0 0 6px;font-size:13px;line-height:1.4;letter-spacing:1.1px;font-weight:bold;color:${palette.navy};">NOTICE BOARD</p>
-              <p style="margin:0 0 18px;font-size:14px;line-height:1.5;color:${palette.muted};">IIIT Sonepat campus portal &middot; Student-built pilot</p>
+              <p style="margin:0 0 18px;font-size:14px;line-height:1.5;color:${palette.muted};">For the campus community at<br><strong style="color:${palette.text};font-weight:normal;">Indian Institute of Information Technology, Sonepat</strong><br>Independent student-built pilot</p>
               <div style="height:1px;background-color:${palette.line};font-size:1px;line-height:1px;">&nbsp;</div>
             </td>
           </tr>
