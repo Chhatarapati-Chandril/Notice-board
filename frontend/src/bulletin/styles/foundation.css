@@ -176,11 +176,28 @@
   color: var(--campus-muted);
 }
 .campus-account-panel a:hover,
-.campus-account-panel button:hover {
+.campus-account-panel button:not([aria-disabled="true"]):hover {
   background: var(--campus-soft);
 }
 .campus-account-panel button {
   cursor: pointer;
+}
+/* aria-disabled preserves keyboard focus while the asynchronous action waits. */
+.campus-account-panel button[aria-disabled="true"] {
+  cursor: progress;
+  color: var(--campus-muted);
+  background: var(--campus-soft);
+}
+.campus-account-pending {
+  flex-shrink: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .campus-account-pending {
+    animation: campus-account-spin 850ms linear infinite;
+  }
+}
+@keyframes campus-account-spin {
+  to { transform: rotate(360deg); }
 }
 .campus-skip {
   position: absolute;
