@@ -34,3 +34,12 @@ test("API responses are never cached by the frontend deployment", () => {
     assert.equal(headers.get(header), "no-store");
   }
 });
+
+test("frontend responses retain conservative browser security defaults", () => {
+  const defaults = config.headers[0];
+  assert.equal(defaults.source, "/(.*)");
+  const headers = new Map(defaults.headers.map(({ key, value }) => [key.toLowerCase(), value]));
+  assert.equal(headers.get("x-content-type-options"), "nosniff");
+  assert.equal(headers.get("referrer-policy"), "strict-origin-when-cross-origin");
+  assert.equal(headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=()");
+});
