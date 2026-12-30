@@ -2,19 +2,21 @@ import {
   emailParagraph,
   emailVerificationCode,
   noticeBoardEmailLayout,
+  escapeEmailHtml,
 } from "./noticeBoardEmail.layout.js";
 
-export const passwordResetOtpEmail = (otp) => {
+import { resolveNoticeBoardBranding, noticeBoardTextIdentity, noticeBoardTextFooter } from "./noticeBoardEmail.branding.js";
+
+export const passwordResetOtpEmail = (otp, { recipientName = "Notice Board user", branding = resolveNoticeBoardBranding() } = {}) => {
   const heading = "Password reset verification";
   return {
     subject: "Notice Board | Password reset verification",
     text: [
-      "NOTICE BOARD",
-      "For the campus community at Indian Institute of Information Technology, Sonepat",
+      ...noticeBoardTextIdentity(branding),
       "",
       heading,
       "",
-      "Dear Notice Board user,",
+      `Dear ${recipientName},`,
       "We received a request to reset the password associated with your Notice Board account.",
       "Enter the following verification code in the password reset screen:",
       "",
@@ -26,14 +28,14 @@ export const passwordResetOtpEmail = (otp) => {
       "Regards,",
       "Notice Board Team",
       "",
-      "This is an automated transactional email from Notice Board.",
-      "Independent student-built pilot; not an official institute communication.",
+      ...noticeBoardTextFooter(branding),
     ].join("\n"),
     html: noticeBoardEmailLayout({
       heading,
+      branding,
       preheader: "Use the verification code in your Notice Board password reset screen.",
       content: [
-        emailParagraph("Dear Notice Board user,"),
+        emailParagraph(`Dear ${escapeEmailHtml(recipientName)},`),
         emailParagraph("We received a request to reset the password associated with your Notice Board account."),
         emailParagraph("Enter the following verification code in the password reset screen:"),
         emailVerificationCode(otp),

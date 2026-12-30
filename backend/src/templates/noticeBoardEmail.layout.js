@@ -1,3 +1,5 @@
+import { resolveNoticeBoardBranding } from "./noticeBoardEmail.branding.js";
+
 // One visual system for transactional mail. Inline styles are intentional:
 // Outlook and other email clients may remove style blocks and remote fonts.
 const palette = Object.freeze({
@@ -23,7 +25,7 @@ export const emailParagraph = (html) =>
 
 // Shared letterhead and footer for this student-built campus service. Do not use
 // institute seals or an official sender identity without institutional approval.
-export const noticeBoardEmailLayout = ({ heading, preheader, content }) => `<!doctype html>
+export const noticeBoardEmailLayout = ({ heading, preheader, content, branding = resolveNoticeBoardBranding() }) => `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -40,8 +42,9 @@ export const noticeBoardEmailLayout = ({ heading, preheader, content }) => `<!do
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:640px;background-color:${palette.paper};border-top:4px solid ${palette.navy};">
           <tr>
             <td style="padding:26px 28px 0;">
-              <p style="margin:0 0 6px;font-size:13px;line-height:1.4;letter-spacing:1.1px;font-weight:bold;color:${palette.navy};">NOTICE BOARD</p>
-              <p style="margin:0 0 18px;font-size:14px;line-height:1.5;color:${palette.muted};">For the campus community at<br><strong style="color:${palette.text};font-weight:normal;">Indian Institute of Information Technology, Sonepat</strong></p>
+              ${branding.institutional
+                ? `<img src="${escapeEmailHtml(branding.letterheadUrl)}" alt="${escapeEmailHtml(branding.instituteName)}" width="584" style="display:block;width:100%;max-width:584px;height:auto;margin:0 auto 18px;"><p style="margin:0 0 16px;text-align:center;color:${palette.text};font-size:14px;">Notice Board</p>`
+                : `<p style="margin:0 0 6px;font-size:13px;line-height:1.4;letter-spacing:1.1px;font-weight:bold;color:${palette.navy};">NOTICE BOARD</p><p style="margin:0 0 18px;font-size:14px;line-height:1.5;color:${palette.muted};">For the campus community at<br><strong style="color:${palette.text};font-weight:normal;">${escapeEmailHtml(branding.instituteName)}</strong></p>`}
               <div style="height:1px;background-color:${palette.line};font-size:1px;line-height:1px;">&nbsp;</div>
             </td>
           </tr>
@@ -55,7 +58,7 @@ export const noticeBoardEmailLayout = ({ heading, preheader, content }) => `<!do
             <td style="padding:0 28px 24px;">
               <div style="height:1px;background-color:${palette.line};font-size:1px;line-height:1px;">&nbsp;</div>
               <p style="margin:18px 0 4px;font-size:13px;line-height:1.55;color:${palette.muted};">This is an automated transactional email from Notice Board.</p>
-              <p style="margin:0;font-size:13px;line-height:1.55;color:${palette.muted};">Independent student-built pilot; not an official institute communication.</p>
+              ${branding.institutional ? "" : `<p style="margin:0;font-size:13px;line-height:1.55;color:${palette.muted};">Independent student-built pilot; not an official institute communication.</p>`}
             </td>
           </tr>
         </table>
