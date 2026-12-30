@@ -106,6 +106,16 @@
   right: 2px;
 }
 
+/* Password visibility is an inline input control, not a separate surface.
+   Preserve the global :focus-visible outline and 44px target. */
+.campus-pass > .campus-icon {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.campus-pass > .campus-icon:is(:hover, :active):not(:disabled) {
+  background: transparent;
+}
+
 .campus-form .campus-session-message {
   background: var(--campus-soft);
   border-left: 3px solid var(--campus-accent);
