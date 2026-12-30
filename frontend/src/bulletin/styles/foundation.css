@@ -272,12 +272,20 @@
   outline-offset: -4px;
 }
 
-/* Private artwork review: full original proportions and independent service identity. */
+/* Compact institutional masthead: keep original artwork at its natural aspect ratio. */
 .campus-masthead {
-  padding-block: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 92px;
+  padding-block: 8px;
 }
 .campus-masthead-artwork {
   display: block;
+  flex: 0 1 660px;
+  max-width: 660px;
+  min-width: 0;
   background: #fff;
 }
 .campus-masthead-artwork img {
@@ -286,11 +294,15 @@
   display: block;
 }
 .campus-masthead-service {
-  border-top: 1px solid var(--campus-rule);
-  min-height: 64px;
-  padding-block: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  gap: 22px;
+  min-width: 0;
 }
 .campus-masthead-title {
   display: block;
   font: 400 23px/1.2 var(--campus-heading);
+  white-space: nowrap;
 }

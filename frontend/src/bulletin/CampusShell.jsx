@@ -38,30 +38,30 @@ export function CampusHeader() {
             height="220"
           />
         </Link>
-      </div>
-      <div className="campus-wrap campus-header-inner campus-masthead-service">
-        <div>
-          <span className="campus-masthead-title">{portalName}</span>
+        <div className="campus-masthead-service">
+          <div>
+            <span className="campus-masthead-title">{portalName}</span>
+          </div>
+          {(member || !signingIn) && (
+            <nav aria-label="Account navigation">
+              {role === "ADMIN" && (
+                <Link className="campus-action primary" to={PUBLISH_PATH}>
+                  <FiPlus aria-hidden="true" /> Publish
+                </Link>
+              )}
+              {member ? (
+                <ProfileMenu />
+              ) : (
+                <Link
+                  className="campus-action campus-signin"
+                  to={withReturnTo("/login", hrefOf(location))}
+                >
+                  Campus sign in
+                </Link>
+              )}
+            </nav>
+          )}
         </div>
-        {(member || !signingIn) && (
-          <nav aria-label="Account navigation">
-            {role === "ADMIN" && (
-              <Link className="campus-action primary" to={PUBLISH_PATH}>
-                <FiPlus aria-hidden="true" /> Publish
-              </Link>
-            )}
-            {member ? (
-              <ProfileMenu />
-            ) : (
-              <Link
-                className="campus-action campus-signin"
-                to={withReturnTo("/login", hrefOf(location))}
-              >
-                Campus sign in
-              </Link>
-            )}
-          </nav>
-        )}
       </div>
       <div className="campus-navigation">
         <nav className="campus-wrap" aria-label="Campus navigation">
