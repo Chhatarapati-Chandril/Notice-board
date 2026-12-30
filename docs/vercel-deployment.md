@@ -3,12 +3,12 @@
 The frontend runs on Vercel as a static Vite application. The existing Express
 service and Neon PostgreSQL database remain on their current hosts. This change
 does not migrate, duplicate, or expose the database. The original Render
-frontend remains available during review and provides rollback continuity.
+frontend remains available for rollback continuity.
 
 ## Build
 
 - Vercel project: `iiitsonepat-notices`
-- Recommended public hostname: `iiitsonepat-notices.vercel.app`
+- Current public hostname: `iiitsonepat-notices.vercel.app`
 - Repository root directory in Vercel: `frontend`
 - Framework: Vite; install: `npm ci`; build: `npm run build`; output: `dist`
 - Leave `VITE_API_URL` unset for this deployment (same-origin API requests).
@@ -60,7 +60,7 @@ See [Vercel deployments](https://vercel.com/docs/deployments),
 [rewrites](https://vercel.com/docs/rewrites), and
 [deployment protection](https://vercel.com/docs/deployment-protection).
 
-The `.vercel.app` hostname is for the student project demonstration. An
+The `.vercel.app` hostname is the current public deployment. An
 official institutional hostname and sender identity require institution
 approval and control. Review hosting plan eligibility and reliability before
 a campus-wide production adoption.

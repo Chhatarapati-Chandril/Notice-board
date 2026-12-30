@@ -5,3 +5,13 @@ Thumbs.db
 # Editors
 .vscode/
 .idea/
+
+# Local secrets and generated output at repository root
+.env
+.env.*
+!.env.sample
+!.env.example
+node_modules/
+coverage/
+playwright-report/
+test-results/

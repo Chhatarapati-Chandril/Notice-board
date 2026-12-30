@@ -1,6 +1,6 @@
 # Campus Bulletin frontend
 
-React and Vite client for the student-built IIIT Sonepat notice board. React Router owns the page URLs; Redux Toolkit stores the current frontend account; the Express/PostgreSQL API enforces reader and publisher permissions. The campus portal at `/` links to available services and adapts to the account role. The public notice board at `/noticeboard` works without an account, and the database remains the source of truth.
+React and Vite client for the IIIT Sonepat Notice Board. React Router owns the page URLs; Redux Toolkit stores the current frontend account; the Express/PostgreSQL API enforces reader and publisher permissions. The campus portal at `/` links to available services and adapts to the account role. The public notice board at `/noticeboard` works without an account, and the database remains the source of truth.
 
 ## Local development
 
@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-For a local API, set `VITE_API_URL` to your backend origin (without `/api/v1`) before building or starting Vite. Follow the [backend guide](../backend/README.md) to initialize a local database and backend configuration. Do not point browser tests at production. Production static hosting must rewrite unknown client routes to `index.html`.
+Vite proxies `/api` to `http://localhost:8080` by default. Set `VITE_API_URL` to your backend origin (without `/api/v1`) only when intentionally using a separate API origin. Follow the [backend guide](../backend/README.md) to initialize a local database and backend configuration. Do not point browser tests at production. Production static hosting must rewrite unknown client routes to `index.html`.
 
 ## Route contract
 
