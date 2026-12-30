@@ -27,7 +27,8 @@ export const sendEmail = async ({ to, subject, text, html }) => {
     const sendSmtpEmail = new Brevo.SendSmtpEmail();
 
     sendSmtpEmail.subject = subject;
-    sendSmtpEmail.htmlContent = html || `<p>${text}</p>`;
+    if (html) sendSmtpEmail.htmlContent = html;
+    if (text) sendSmtpEmail.textContent = text;
     sendSmtpEmail.sender = {
       name: "Notice Board",
       email: process.env.EMAIL_FROM,

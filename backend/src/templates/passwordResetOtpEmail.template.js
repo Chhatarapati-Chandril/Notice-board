@@ -1,50 +1,46 @@
-export const passwordResetOtpEmail = (otp) => ({
-  subject: "Password Reset Verification Code",
-  html: `
-    <div style="font-family: Arial, Helvetica, sans-serif; background-color:#f4f6f8; padding:24px;">
-      <div style="max-width:520px; margin:auto; background:#ffffff; padding:24px; border-radius:8px;">
-        
-        <h2 style="color:#2c3e50; margin-top:0;">
-          Password Reset Request
-        </h2>
+import {
+  emailParagraph,
+  emailVerificationCode,
+  noticeBoardEmailLayout,
+} from "./noticeBoardEmail.layout.js";
 
-        <p style="color:#555; font-size:14px;">
-          You requested to reset the password for your account.
-        </p>
-
-        <p style="color:#555; font-size:14px;">
-          Use the verification code below to proceed:
-        </p>
-
-        <div style="
-          margin:24px 0;
-          padding:16px;
-          text-align:center;
-          background:#eef4ff;
-          border-radius:6px;
-        ">
-          <span style="
-            font-size:32px;
-            font-weight:bold;
-            letter-spacing:4px;
-            color:#1a56db;
-          ">
-            ${otp}
-          </span>
-        </div>
-
-        <p style="color:#777; font-size:13px;">
-          This code will expire in <strong>10 minutes</strong>.
-        </p>
-
-        <p style="color:#777; font-size:13px;">
-          If you did not request this, please ignore this email.
-        </p>
-
-        <p style="margin-top:32px; color:#444; font-size:13px;">
-          — IIIT Sonepat Portal Team
-        </p>
-      </div>
-    </div>
-  `,
-});
+export const passwordResetOtpEmail = (otp) => {
+  const heading = "Password reset verification";
+  return {
+    subject: "Notice Board | Password reset verification",
+    text: [
+      "NOTICE BOARD",
+      "IIIT Sonepat campus portal · Student-built pilot",
+      "",
+      heading,
+      "",
+      "Dear Notice Board user,",
+      "We received a request to reset the password associated with your Notice Board account.",
+      "Enter the following verification code in the password reset screen:",
+      "",
+      String(otp),
+      "",
+      "This code is valid for 10 minutes.",
+      "Important: Do not share this code with anyone. If you did not request a password reset, you can safely ignore this email.",
+      "",
+      "Regards,",
+      "Notice Board Team",
+      "",
+      "This is an automated transactional email from Notice Board.",
+      "An independent student project, not an official institute communication.",
+    ].join("\n"),
+    html: noticeBoardEmailLayout({
+      heading,
+      preheader: "Use the verification code in your Notice Board password reset screen.",
+      content: [
+        emailParagraph("Dear Notice Board user,"),
+        emailParagraph("We received a request to reset the password associated with your Notice Board account."),
+        emailParagraph("Enter the following verification code in the password reset screen:"),
+        emailVerificationCode(otp),
+        emailParagraph("This code is valid for <strong>10 minutes.</strong>"),
+        emailParagraph("<strong>Important:</strong> Do not share this code with anyone. If you did not request a password reset, you can safely ignore this email."),
+        emailParagraph("Regards,<br>Notice Board Team"),
+      ].join("\n"),
+    }),
+  };
+};
