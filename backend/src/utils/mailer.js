@@ -27,7 +27,8 @@ export const sendEmail = async ({ to, subject, text, html }) => {
     const sendSmtpEmail = new Brevo.SendSmtpEmail();
 
     sendSmtpEmail.subject = subject;
-    sendSmtpEmail.htmlContent = html || `<p>${text}</p>`;
+    if (html) sendSmtpEmail.htmlContent = html;
+    if (text) sendSmtpEmail.textContent = text;
     sendSmtpEmail.sender = {
       name: "Notice Board",
       email: process.env.EMAIL_FROM,
@@ -36,13 +37,15 @@ export const sendEmail = async ({ to, subject, text, html }) => {
 
     const response = await apiInstance.sendTransacEmail(sendSmtpEmail);
 
-    devLog("BREVO SUCCESS:", response.body.messageId);
+    devLog("Transactional email accepted by provider");
 
     return response;
   } 
   catch (error) {
-    devError("BREVO ERROR:", error);
-    throw new ApiError(500, error.message);
+    const statusCode = [error?.statusCode, error?.response?.statusCode, error?.response?.status]
+      .find((status) => Number.isInteger(status) && status >= 400 && status <= 599) ?? null;
+    devError("Transactional email request failed", { statusCode });
+    throw new ApiError(500, "Unable to send the verification email right now. Please try again shortly.");
   }
 };
 
