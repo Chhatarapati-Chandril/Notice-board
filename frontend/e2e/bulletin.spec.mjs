@@ -370,41 +370,115 @@ test("mobile filters are progressive, labelled and retain the active selection",
   await expect(page.getByText("3 notices")).toBeVisible();
 });
 
-test("a failed sign-out is not misrepresented as a public session; successful retry clears it", async ({
-  page,
-}) => {
-  await fixture(page);
-  let failed = false;
-  await page.route("**/api/v1/auth/logout", (r) => {
-    if (!failed) {
-      failed = true;
-      return r.fulfill({
-        status: 503,
-        json: { message: "Temporarily unavailable" },
-      });
-    }
-    return r.fulfill({ status: 200, json: { data: {} } });
-  });
-  await page.addInitScript(() => {
-    if (!sessionStorage.getItem("initialized-test-session")) {
-      localStorage.setItem(
-        "auth",
-        JSON.stringify({ role: "STUDENT", userIdentifier: "88112233" }),
+for (const [layout, viewport] of [
+  ["desktop", { width: 1440, height: 900 }],
+  ["mobile", { width: 390, height: 844 }],
+]) {
+  test(`${layout}: slow sign-out shows feedback, prevents repeat requests across navigation, and permits retry`, async ({
+    page,
+  }) => {
+    await fixture(page);
+    await page.setViewportSize(viewport);
+    let calls = 0;
+    let releaseFailure;
+    const pendingFailure = new Promise((resolve) => {
+      releaseFailure = resolve;
+    });
+    await page.route("**/api/v1/auth/logout", async (route) => {
+      calls++;
+      if (calls === 1) {
+        await pendingFailure;
+        return route.fulfill({
+          status: 503,
+          json: { message: "Temporarily unavailable" },
+        });
+      }
+      return route.fulfill({ status: 200, json: { data: {} } });
+    });
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem("initialized-test-session")) {
+        localStorage.setItem(
+          "auth",
+          JSON.stringify({ role: "STUDENT", userIdentifier: "88112233" }),
+        );
+        sessionStorage.setItem("initialized-test-session", "1");
+      }
+    });
+    const account = page.getByRole("navigation", {
+      name: "Account navigation",
+    });
+    const signOut = account.getByRole("button", {
+      name: "Sign out",
+      exact: true,
+    });
+    const busyButton = account.getByRole("button", {
+      name: "Signing out…",
+      exact: true,
+    });
+    const opening = account.locator("summary");
+    const pendingIndicator = opening.locator(".campus-account-pending");
+
+    try {
+      await page.goto("/noticeboard");
+      await opening.click();
+      await signOut.click();
+      await expect.poll(() => calls).toBe(1);
+      await expect(busyButton).toBeVisible();
+      await expect(busyButton).toBeDisabled();
+      await expect(busyButton).toHaveAttribute("aria-busy", "true");
+      await expect(busyButton).toHaveCSS("cursor", "progress");
+      await expect(busyButton).toBeFocused();
+      await expect(pendingIndicator).toBeVisible();
+      await expect(
+        page.getByRole("status").filter({ hasText: "Signing out…" }),
+      ).toHaveCount(1);
+
+      // Native pointer and keyboard events must not enqueue another request.
+      const button = await busyButton.boundingBox();
+      await page.mouse.click(
+        button.x + button.width / 2,
+        button.y + button.height / 2,
       );
-      sessionStorage.setItem("initialized-test-session", "1");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Escape");
+      await expect(busyButton).toBeHidden();
+      await expect(pendingIndicator).toBeVisible();
+
+      // Navigation stays usable, even when CampusShell changes routes.
+      await page
+        .getByRole("navigation", { name: "Campus navigation" })
+        .getByRole("link", { name: "Home", exact: true })
+        .click();
+      await expect(page).toHaveURL(/\/$/);
+      await expect(
+        page.getByRole("heading", { name: "Campus portal", exact: true }),
+      ).toBeVisible();
+      await expect(pendingIndicator).toBeVisible();
+      await opening.click();
+      await expect(busyButton).toBeDisabled();
+      await busyButton.focus();
+      await page.keyboard.press("Space");
+      expect(calls).toBe(1);
+
+      releaseFailure();
+      await expect(account.getByRole("alert")).toContainText("Couldn’t sign out");
+      await expect(signOut).toBeEnabled();
+      await expect(signOut).toHaveAttribute("aria-busy", "false");
+      await expect(signOut).toHaveCSS("cursor", "pointer");
+      await expect(pendingIndicator).toHaveCount(0);
+      expect(
+        await page.evaluate(() => JSON.parse(localStorage.getItem("auth")).role),
+      ).toBe("STUDENT");
+
+      await signOut.click();
+      await expect(page).toHaveURL(/\/login$/);
+      expect(calls).toBe(2);
+      expect(await page.evaluate(() => localStorage.getItem("auth"))).toBeNull();
+    } finally {
+      releaseFailure();
     }
   });
-  await page.goto("/noticeboard");
-  await page.getByText("Student", { exact: true }).click();
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("Couldn’t sign out");
-  expect(
-    await page.evaluate(() => JSON.parse(localStorage.getItem("auth")).role),
-  ).toBe("STUDENT");
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
-  await expect(page).toHaveURL(/\/login$/);
-  expect(await page.evaluate(() => localStorage.getItem("auth"))).toBeNull();
-});
+}
 
 test("semantic collection and notice links keep filters through back, forward, reload and a new tab", async ({
   page,
