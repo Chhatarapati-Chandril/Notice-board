@@ -63,6 +63,7 @@ export const studentLogin = asyncHandler(async (req, res) => {
     new ApiResponse(
       {
         accessToken,
+        userId: student.id,
         role: "STUDENT",
       },
       "Login successful",
@@ -112,6 +113,7 @@ export const professorLogin = asyncHandler(async (req, res) => {
     new ApiResponse(
       {
         accessToken,
+        userId: professor.id,
         role: "PROFESSOR",
       },
       "Login successful",
@@ -184,6 +186,7 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
     new ApiResponse(
       {
         accessToken,
+        userId: decoded.userId,
         role: decoded.role,
       },
       "Access token refreshed successfully",

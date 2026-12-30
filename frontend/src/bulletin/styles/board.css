@@ -1,0 +1,314 @@
+.bulletin-main {
+  flex: 1;
+}
+.bulletin-mast {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 30px;
+  padding: clamp(28px, 3.5vw, 44px) 0 27px;
+  border-bottom: 1px solid var(--campus-rule);
+}
+.bulletin-mast p {
+  font: 400 16px/1.55 var(--campus-sans);
+  color: var(--campus-muted);
+  max-width: 62ch;
+}
+.bulletin-context {
+  min-width: 190px;
+  max-width: 30ch;
+}
+.bulletin-context strong {
+  display: block;
+  margin: 0 0 5px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.bulletin-context p:last-child {
+  font-size: 14px;
+}
+.result-count,
+.notice-date,
+.campus-small-meta {
+  color: var(--campus-muted);
+  font: 400 13px/1.5 var(--campus-sans);
+  font-variant-numeric: tabular-nums;
+}
+.bulletin-layout {
+  display: grid;
+  grid-template-columns: 192px minmax(0, 1fr);
+  gap: clamp(26px, 4vw, 50px);
+  padding: 23px 0 50px;
+}
+.bulletin-sidebar {
+  align-self: start;
+  padding: 0;
+}
+
+.bulletin-feed {
+  min-width: 0;
+  border-left: 1px solid var(--campus-rule);
+  padding: 0 0 0 clamp(22px, 3vw, 38px);
+}
+.bulletin-sidebar > nav {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+.bulletin-sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--campus-rule);
+  border-left: 2px solid transparent;
+  color: var(--campus-muted);
+  font-size: 15px;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.bulletin-sidebar nav a:hover {
+  background: var(--campus-soft);
+}
+.bulletin-sidebar nav a[aria-current] {
+  color: var(--campus-accent);
+  font-weight: 550;
+  background: var(--campus-soft);
+  border-left-color: var(--campus-accent);
+}
+.bulletin-sidebar nav svg {
+  width: 16px;
+  height: 16px;
+}
+.feed-heading p,
+.board-state p,
+.campus-login p,
+.campus-dialog p:not(.campus-body-copy) {
+  font: 400 15px/1.5 var(--campus-sans);
+  color: var(--campus-muted);
+}
+.campus-text-action {
+  width: fit-content;
+  gap: 6px;
+  font: 400 14px/1.5 var(--campus-sans);
+  color: var(--campus-accent);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-underline-offset: 3px;
+}
+.campus-text-action:hover {
+  color: var(--campus-accent-hover);
+}
+.feed-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+.feed-heading h2,
+.campus-dialog h2,
+.campus-login h2,
+.campus-form h1 {
+  font: 400 clamp(25px, 2.8vw, 30px)/1.35 var(--campus-heading);
+  margin: 0 0 4px;
+}
+.result-count {
+  white-space: nowrap;
+  color: var(--campus-muted);
+}
+.board-filters {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+  margin-top: 19px;
+  padding-bottom: 17px;
+}
+.board-filters label,
+.campus-form label,
+.campus-field {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  font: 500 13px/1.4 var(--campus-sans);
+  color: var(--campus-ink);
+}
+.board-filters :is(input, select),
+.board-pagination select,
+.campus-field > input,
+.campus-form :is(input:not([type="radio"]), textarea, select) {
+  display: block;
+  min-width: 0;
+  min-height: 44px;
+  width: 100%;
+  border: 1px solid var(--campus-border);
+  border-radius: var(--campus-radius);
+  background: var(--campus-panel);
+  color: var(--campus-ink);
+  font: 400 15px/1.4 var(--campus-sans);
+  padding: 8px 9px;
+}
+.notice-search-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 10px;
+  min-height: 44px;
+  background: var(--campus-panel);
+  border: 1px solid var(--campus-border);
+  border-radius: var(--campus-radius);
+}
+.board-filters .notice-search-field input {
+  flex: 1;
+  width: 0;
+  border: 0;
+  min-height: 39px;
+  padding: 0;
+}
+/* Editable controls keep a clear, in-place focus boundary when clicked or
+   reached by keyboard. No extra outer box or change to layout while typing. */
+:where(.campus)
+  :is(input, select, textarea):not([type="radio"], [type="checkbox"]):focus,
+.notice-search-field:has(input:focus) {
+  border-color: var(--campus-field-focus);
+  outline: 2px solid var(--campus-field-focus);
+  outline-offset: -2px;
+}
+/* The parent supplies the shared focus boundary for this composite field.
+   The separate submit button retains its own keyboard indicator. */
+.notice-search-field input:focus {
+  outline: 0;
+}
+.notice-search-field button {
+  width: 36px;
+  min-height: 39px;
+}
+.notice-search-field > svg {
+  width: 15px;
+}
+.board-filter-status {
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 10px 0 4px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.board-filters .board-filter-status {
+  grid-column: 1/-1;
+}
+.notice-table-head {
+  display: grid;
+  grid-template-columns: 106px minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: center;
+  padding: 10px 8px;
+  background: var(--campus-soft);
+  border-block: 1px solid var(--campus-rule);
+  font: 500 13px/1.45 var(--campus-sans);
+  color: var(--campus-muted);
+}
+.notice-ledger {
+  padding: 0;
+  list-style: none;
+  margin: 0;
+}
+.notice-ledger li {
+  display: grid;
+  grid-template-columns: 106px minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: center;
+  padding: 13px 8px;
+  min-height: 74px;
+  border-bottom: 1px solid var(--campus-rule);
+}
+.notice-ledger li:hover,
+.notice-ledger li:focus-within {
+  background: var(--campus-soft);
+}
+.notice-date {
+  font-size: 13px;
+}
+.notice-description small {
+  display: inline-block;
+  color: var(--campus-muted);
+  font: 400 13px/1.4 var(--campus-sans);
+  margin-top: 2px;
+}
+.notice-description h3 {
+  font: 400 17px/1.5 var(--campus-sans);
+  color: var(--campus-accent);
+  margin: 0;
+}
+.notice-description a {
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-align: start;
+  overflow-wrap: anywhere;
+  min-height: 32px;
+}
+.notice-description a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.notice-tools {
+  gap: 2px;
+}
+.notice-tools [aria-pressed="true"] {
+  color: var(--campus-accent);
+}
+.notice-tools [aria-pressed="true"] svg {
+  fill: currentColor;
+}
+.board-state {
+  min-height: 157px;
+  border-bottom: 1px solid var(--campus-rule);
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  justify-content: center;
+  padding: 25px;
+}
+.board-state-icon {
+  width: 44px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+}
+.board-state-icon svg {
+  width: 21px;
+  height: 21px;
+}
+.board-state h3 {
+  font: 400 24px/1.35 var(--campus-heading);
+}
+.board-state .campus-text-action {
+  margin-top: 8px;
+}
+.board-pagination {
+  gap: 12px;
+  padding: 14px 0;
+  color: var(--campus-muted);
+  font-size: 12px;
+}
+.board-pagination > div,
+.board-pagination label {
+  gap: 8px;
+}
+.board-pagination select {
+  width: auto;
+  min-height: 36px;
+  padding: 4px 8px;
+}

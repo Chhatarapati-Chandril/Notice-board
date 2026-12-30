@@ -1,185 +1,123 @@
-import React, { useState } from "react";
-import HomeNav from "../components/HomeNav";
-import { useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { loginSuccess } from "../redux/authslice";
 import api from "../redux/api";
+import PageFrame from "../editorial/PageFrame";
+import { Feedback, PasswordField, Receipt } from "../editorial/FormParts";
+import useSubmission from "../editorial/useSubmission";
+
+const empty = {
+  curr_password: "",
+  admin_secret: "",
+  new_password: "",
+  confirm_password: "",
+};
 
 export default function AdminChangePassword() {
-  const { role } = useSelector((state) => state.auth);
-  const navigate = useNavigate();
-
-  const [form, setForm] = useState({
-    curr_password: "",
-    admin_secret: "",
-    new_password: "",
-    confirm_password: "",
-  });
-
-  const [loading, setLoading] = useState(false);
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+  const [form, setForm] = useState(empty);
+  const [done, setDone] = useState(false);
+  const { busy, error, run, setError } = useSubmission();
+  const { role, userIdentifier, userId } = useSelector((s) => s.auth);
+  const dispatch = useDispatch();
+  const change = ({ target }) => {
+    setError("");
+    setForm((old) => ({ ...old, [target.name]: target.value }));
   };
-
-  const handleSubmit = async (e) => {
+  const submit = (e) => {
     e.preventDefault();
-
-    const {
-      curr_password,
-      admin_secret,
-      new_password,
-      confirm_password,
-    } = form;
-
-    // ✅ Frontend validations
-    if (!curr_password || !admin_secret || !new_password || !confirm_password) {
-      alert("All fields are required");
+    if (!form.new_password.trim()) {
+      setError("Choose a password that is not blank.");
+      e.currentTarget.elements.new_password.focus();
       return;
     }
-
-    if (new_password !== confirm_password) {
-      alert("New password and confirm password do not match");
+    if (form.new_password !== form.confirm_password) {
+      setError("The two new passwords don’t match.");
+      e.currentTarget.elements.confirm_password.focus();
       return;
     }
-
-    if (curr_password === new_password) {
-      alert("New password must be different from current password");
+    if (form.new_password === form.curr_password) {
+      setError("Choose a different password from your current password.");
+      e.currentTarget.elements.new_password.focus();
       return;
     }
-
-    setLoading(true);
-
-    try {
-      const res = await api.patch(
-        "/auth/admin/change-password",
-        {
-          curr_password,
-          admin_secret,
-          new_password,
-        },
-        { withCredentials: true }
-      );
-
-      alert(res.data.message || "Password changed successfully");
-
-      // ✅ Reset form
-      setForm({
-        curr_password: "",
-        admin_secret: "",
-        new_password: "",
-        confirm_password: "",
+    run(async () => {
+      const { curr_password, new_password, admin_secret } = form;
+      const res = await api.patch("/auth/admin/change-password", {
+        curr_password,
+        new_password,
+        admin_secret,
       });
-
-      // ✅ Redirect admin to home after success
-      navigate("/home", { replace: true });
-
-    } catch (err) {
-      if (err.response?.status === 401) {
-        alert("Current password or admin secret is incorrect");
-      } else if (err.response?.status === 400) {
-        alert(err.response.data.message || "Invalid password");
-      } else {
-        alert("Failed to change password. Please try again.");
-      }
-    } finally {
-      setLoading(false);
-    }
+      if (res.data.data?.accessToken)
+        dispatch(
+          loginSuccess({
+            token: res.data.data.accessToken,
+            role,
+            userIdentifier,
+            userId,
+          }),
+        );
+      setForm(empty);
+      setDone(true);
+    }, "We couldn’t confirm the password change. Check your connection before trying again.");
   };
-
-  // 🚫 Role guard
-  if (role !== "ADMIN") {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f3f5f9]">
-        <div className="bg-white p-8 rounded-xl shadow-md text-center">
-          <h1 className="text-2xl font-bold text-red-600 mb-4">
-            Access Denied
-          </h1>
-          <p className="text-gray-600">
-            Only Admin users can access this page.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <>
-      <HomeNav title="Admin Change Password" />
-
-      <div className="flex justify-center pt-24 pb-12 bg-[#f3f5f9] min-h-screen">
-        <div className="bg-white p-10 rounded-2xl shadow-lg w-full max-w-md">
-          <h2 className="text-3xl font-bold text-[#1e5aa8] mb-6 text-center">
-            Change Password
-          </h2>
-
-          <form className="space-y-5" onSubmit={handleSubmit}>
-            {/* Current Password */}
-            <div>
-              <label className="block text-gray-600 mb-1 font-medium">
-                Current Password
-              </label>
-              <input
-                type="password"
-                name="curr_password"
+    <PageFrame
+      title="Change password"
+      description="Update the password for your publisher account."
+    >
+      {done ? (
+        <Receipt title="Password changed" />
+      ) : (
+        <div className="account-layout">
+          <aside>
+            <h2>Account verification</h2>
+            <p className="editorial-hint">
+              You’ll need your current password and the administrator secret.
+              All fields are required.
+            </p>
+          </aside>
+          <section
+            className="campus-form editorial-form"
+            aria-label="Publisher password"
+          >
+            <form onSubmit={submit} aria-busy={busy}>
+              <PasswordField
+                id="curr_password"
+                label="Current password"
+                autoComplete="current-password"
                 value={form.curr_password}
-                onChange={handleChange}
-                className="w-full border px-4 py-3 rounded-lg focus:ring-2 focus:ring-blue-200"
+                onChange={change}
               />
-            </div>
-
-            {/* Admin Secret */}
-            <div>
-              <label className="block text-gray-600 mb-1 font-medium">
-                Admin Secret
-              </label>
-              <input
-                type="password"
-                name="admin_secret"
+              <PasswordField
+                id="admin_secret"
+                label="Administrator secret"
+                autoComplete="off"
                 value={form.admin_secret}
-                onChange={handleChange}
-                className="w-full border px-4 py-3 rounded-lg focus:ring-2 focus:ring-blue-200"
+                onChange={change}
               />
-            </div>
-
-            {/* New Password */}
-            <div>
-              <label className="block text-gray-600 mb-1 font-medium">
-                New Password
-              </label>
-              <input
-                type="password"
-                name="new_password"
+              <PasswordField
+                id="new_password"
+                label="New password"
+                hint="Use at least 8 characters."
+                minLength={8}
                 value={form.new_password}
-                onChange={handleChange}
-                className="w-full border px-4 py-3 rounded-lg focus:ring-2 focus:ring-blue-200"
+                onChange={change}
               />
-            </div>
-
-            {/* Confirm Password */}
-            <div>
-              <label className="block text-gray-600 mb-1 font-medium">
-                Confirm New Password
-              </label>
-              <input
-                type="password"
-                name="confirm_password"
+              <PasswordField
+                id="confirm_password"
+                label="Confirm new password"
+                minLength={8}
                 value={form.confirm_password}
-                onChange={handleChange}
-                className="w-full border px-4 py-3 rounded-lg focus:ring-2 focus:ring-blue-200"
+                onChange={change}
               />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-[#1e5aa8] text-white py-3 rounded-lg hover:bg-[#174a8a] disabled:opacity-50"
-            >
-              {loading ? "Updating…" : "Change Password"}
-            </button>
-          </form>
+              <Feedback error={error} />
+              <button className="campus-submit" disabled={busy}>
+                {busy ? "Updating…" : "Change password"}
+              </button>
+            </form>
+          </section>
         </div>
-      </div>
-    </>
+      )}
+    </PageFrame>
   );
 }

@@ -1,0 +1,120 @@
+.campus-home {
+  flex: 1;
+  padding-block: clamp(30px, 4vw, 58px) clamp(45px, 6vw, 84px);
+}
+.portal-intro {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 32px;
+  border-bottom: 1px solid var(--campus-rule);
+}
+.portal-intro h1 {
+  margin-bottom: 10px;
+}
+.portal-intro p {
+  color: var(--campus-muted);
+  font-size: 16px;
+  line-height: 1.55;
+  max-width: 64ch;
+}
+.portal-intro .portal-access {
+  white-space: nowrap;
+  font-size: 14px;
+}
+.portal-section {
+  margin-top: 34px;
+}
+.portal-section h2 {
+  margin: 0 0 16px;
+}
+.portal-directory {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+}
+.portal-directory li {
+  min-width: 0;
+  border-block: 1px solid var(--campus-rule);
+}
+.portal-destination {
+  display: block;
+  height: 100%;
+  min-height: 106px;
+  padding: 20px 4px;
+  color: var(--campus-ink);
+  text-decoration: none;
+}
+.portal-destination:hover {
+  background: var(--campus-soft);
+}
+.portal-link-title {
+  color: var(--campus-accent);
+  font: 500 18px/1.45 var(--campus-sans);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.portal-link-title svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-inline-end: 5px;
+}
+.portal-description {
+  display: block;
+  margin-top: 7px;
+  color: var(--campus-muted);
+  font: 400 15px/1.55 var(--campus-sans);
+  max-width: 44ch;
+}
+@media (max-width: 850px) {
+  .portal-directory {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 24px;
+  }
+}
+@media (max-width: 680px) {
+  .campus-home {
+    padding-block: 25px 40px;
+  }
+  .portal-intro {
+    display: block;
+    padding-bottom: 20px;
+  }
+  .portal-intro p {
+    font-size: 15px;
+  }
+  .portal-intro .portal-access {
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  .portal-section {
+    margin-top: 25px;
+  }
+  .portal-section h2 {
+    margin-bottom: 5px;
+  }
+  .portal-directory {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .portal-directory li {
+    border-top: 0;
+  }
+  .portal-destination {
+    padding: 14px 2px;
+    min-height: 82px;
+  }
+  .portal-link-title {
+    font-size: 17px;
+  }
+}

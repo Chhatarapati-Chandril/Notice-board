@@ -1,109 +1,66 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
-import api from "../redux/api"; // Make sure this is your axios instance
+import { Link, useNavigate } from "react-router-dom";
+import { FiChevronDown } from "react-icons/fi";
+import { ROLES } from "../bulletin/model";
+import api from "../redux/api";
 import { logout } from "../redux/authslice";
 
 export default function ProfileMenu() {
-  const [open, setOpen] = useState(false);
-  const menuRef = useRef(null);
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
-
-  const { role, userIdentifier } = useSelector((state) => state.auth);
-
-  // Close menu when clicking outside
-  useEffect(() => {
-    const handler = (e) => {
-      if (menuRef.current && !menuRef.current.contains(e.target)) {
-        setOpen(false);
+  const { role, userIdentifier } = useSelector((s) => s.auth);
+  const ref = useRef(null),
+    dispatch = useDispatch(),
+    navigate = useNavigate();
+  const [signingOut, setSigningOut] = useState(false);
+  const [error, setError] = useState("");
+  const close = () => {
+    ref.current.open = false;
+    ref.current.querySelector("summary").focus();
+  };
+  const signOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    setError("");
+    try {
+      await api.post("/auth/logout");
+    } catch (e) {
+      if (e.response?.status !== 401) {
+        setError("Couldn’t sign out. Check your connection and try again.");
+        return;
       }
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
-
-  // ✅ Logout handler
- const handleLogout = async () => {
-  const currentRole = role;
-
-  try {
-    await api.post("/auth/logout", {}, { withCredentials: true });
-  } catch (err) {
-    console.error("Logout API failed", err);
-  } finally {
-    dispatch(logout());
-
-    if (currentRole === "ADMIN") {
-      window.location.href = "/admin/login";
-    } else {
-      window.location.href = "/login";
+    } finally {
+      setSigningOut(false);
     }
-  }
-};
-
-
+    dispatch(logout());
+    navigate("/login", { replace: true });
+  };
   return (
-    <div className="relative" ref={menuRef}>
-      {/* Avatar */}
-      <div
-        onClick={() => setOpen(!open)}
-        className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center text-white font-bold cursor-pointer"
-      >
-        {role === "STUDENT" ? "S" : role === "PROFESSOR" ? "P" : role === "ADMIN" ? "A" : "G"}
+    <details
+      ref={ref}
+      className="campus-account"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") close();
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget))
+          ref.current.open = false;
+      }}
+    >
+      <summary className="campus-action">
+        {ROLES[role] || "Account"} <FiChevronDown aria-hidden="true" />
+      </summary>
+      <div className="campus-account-panel">
+        {userIdentifier && <small>{userIdentifier}</small>}
+        {role === "ADMIN" && (
+          <Link to="/admin/change-password" onClick={close}>
+            Change password
+          </Link>
+        )}
+        {error && <p role="alert">{error}</p>}
+        <button type="button" aria-disabled={signingOut} onClick={signOut}>
+          {signingOut ? "Signing out…" : "Sign out"}
+        </button>
       </div>
-
-      {open && (
-        <div className="absolute right-0 mt-2 w-56 bg-[#3a3f45] rounded-lg shadow-xl border border-gray-600 z-50">
-          {/* USER INFO */}
-          <div className="px-4 py-3 border-b border-gray-600">
-            <p className="text-xs text-gray-400">
-              {role === "STUDENT"
-                ? "Student Roll No"
-                : role === "PROFESSOR"
-                ? "Professor Email"
-                : role === "ADMIN"
-                ? "Admin Email"
-                : "Guest User"}
-            </p>
-            <p className="text-sm font-semibold text-gray-200 break-all">
-              {userIdentifier || "Read-only access"}
-            </p>
-          </div>
-
-          {/* HOME */}
-          <button
-            onClick={() => {
-              navigate("/home");
-              setOpen(false);
-            }}
-            className="w-full text-left px-4 py-2 cursor-pointer text-gray-200 hover:bg-gray-600"
-          >
-            Home
-          </button>
-
-          {/* CHANGE PASSWORD (Admin Only) */}
-          {role === "ADMIN" && (
-            <button
-              onClick={() => {
-                navigate("/admin/change-password");
-                setOpen(false);
-              }}
-              className="w-full text-left px-4 py-2 cursor-pointer text-gray-200 hover:bg-gray-600"
-            >
-              Change Password
-            </button>
-          )}
-
-          {/* LOGOUT */}
-          <button
-            onClick={handleLogout}
-            className="w-full text-left px-4 py-2 cursor-pointer text-red-400 hover:bg-red-500/10"
-          >
-            Logout
-          </button>
-        </div>
-      )}
-    </div>
+    </details>
   );
 }

@@ -1,17 +1,4 @@
 import api from "./api.js";
-import { loginSuccess, authChecked } from "./authslice.js";
-
-export const restoreSession = () => async (dispatch) => {
-  const savedAuth = JSON.parse(localStorage.getItem("auth"));
-
-  if (savedAuth) {
-    dispatch(loginSuccess(savedAuth));
-  } else {
-    dispatch(authChecked());
-  }
-};
-
-
 // Student login
 export const studentLogin = (payload) =>
   api.post("/auth/student/login", payload);

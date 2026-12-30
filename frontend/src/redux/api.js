@@ -1,3 +1,4 @@
+import { hrefOf, isPublisherPath, withReturnTo } from "../bulletin/routes.js";
 import axios from "axios";
 import { logout, loginSuccess } from "./authslice";
 
@@ -9,31 +10,49 @@ export const injectStore = (store) => {
 };
 
 const api = axios.create({
-  baseURL: `${import.meta.env.VITE_API_URL}/api/v1`,
+  baseURL: `${import.meta.env.VITE_API_URL || ""}/api/v1`,
   withCredentials: true,
 });
 
 // =======================
 // REQUEST INTERCEPTOR
 // =======================
-api.interceptors.request.use(
-  (config) => {
-    const token = reduxStore?.getState()?.auth?.token;
+api.interceptors.request.use((config) => {
+  const token = reduxStore?.getState()?.auth?.token;
 
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
 
-    if (!(config.data instanceof FormData)) {
-      config.headers["Content-Type"] = "application/json";
-    } else {
-      delete config.headers["Content-Type"];
-    }
+  if (!(config.data instanceof FormData)) {
+    config.headers["Content-Type"] = "application/json";
+  } else {
+    delete config.headers["Content-Type"];
+  }
 
-    return config;
-  },
-  Promise.reject
-);
+  return config;
+}, Promise.reject);
+
+let redirectingToSignIn = false;
+function returnToSignIn() {
+  if (redirectingToSignIn) return;
+  const path = window.location.pathname;
+  const publisher = isPublisherPath(path);
+  const next = withReturnTo(
+    publisher ? "/admin/login" : "/login",
+    hrefOf(window.location),
+    { publisher },
+  );
+  const target = new URL(next, window.location.origin);
+  target.searchParams.set("expired", "1");
+  if (
+    window.location.pathname + window.location.search !==
+    target.pathname + target.search
+  ) {
+    redirectingToSignIn = true;
+    window.location.assign(target.pathname + target.search);
+  }
+}
 
 // =======================
 // RESPONSE INTERCEPTOR
@@ -49,22 +68,22 @@ api.interceptors.response.use(
 
     // 🟢 PUBLIC AUTH ROUTES (do NOT auto-logout / redirect)
     const publicAuthRoutes = [
-      "/auth/login",
+      "/auth/student/login",
+      "/auth/professor/login",
       "/auth/admin/login",
+      "/auth/logout",
       "/auth/forgot-password",
       "/auth/reset-password",
     ];
 
-    if (publicAuthRoutes.some((route) =>
-      originalRequest.url.includes(route)
-    )) {
+    if (publicAuthRoutes.some((route) => originalRequest.url.includes(route))) {
       return Promise.reject(error);
     }
 
     // 🚫 Don't retry refresh itself
     if (originalRequest.url.includes("/auth/refresh")) {
       reduxStore.dispatch(logout());
-      window.location.href = "/login";
+      returnToSignIn();
       return Promise.reject(error);
     }
 
@@ -75,27 +94,33 @@ api.interceptors.response.use(
       try {
         const res = await api.post("/auth/refresh");
 
-        const { accessToken, role, userIdentifier } = res.data.data;
+        const { accessToken, role, userId } = res.data.data;
+        const previous = reduxStore.getState().auth;
+        const userIdentifier =
+          userId && previous.userId === userId && previous.role === role
+            ? previous.userIdentifier
+            : null;
 
         reduxStore.dispatch(
           loginSuccess({
             token: accessToken,
             role,
             userIdentifier,
-          })
+            userId,
+          }),
         );
 
         originalRequest.headers.Authorization = `Bearer ${accessToken}`;
         return api(originalRequest);
       } catch {
         reduxStore.dispatch(logout());
-        window.location.href = "/login";
+        returnToSignIn();
         return Promise.reject(error);
       }
     }
 
     return Promise.reject(error);
-  }
+  },
 );
 
 export default api;

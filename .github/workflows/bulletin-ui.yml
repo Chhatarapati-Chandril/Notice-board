@@ -1,0 +1,54 @@
+name: Campus Bulletin UI
+on:
+  pull_request:
+  push:
+    branches: [main, frontend-dev]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  public-campus-ui:
+    name: Campus flows, accessibility and browser-to-PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: noticeboard_browser
+          POSTGRES_USER: noticeboard_test
+          POSTGRES_PASSWORD: disposable-ci-password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U noticeboard_test -d noticeboard_browser"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://noticeboard_test:disposable-ci-password@localhost:5432/noticeboard_browser
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix ../backend
+      - run: npm run lint && npm test && npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Browser components, mobile, error recovery and accessibility
+        run: npm run test:e2e
+      - name: Real reader and publisher browser journeys against disposable PostgreSQL 17
+        run: npm run test:integrated
+      - name: Save browser diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bulletin-browser-failure
+          path: frontend/test-results/
+          retention-days: 7

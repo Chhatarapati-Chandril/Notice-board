@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { randomBytes, randomUUID } from "node:crypto";
 import bcrypt from "bcrypt";
+import { testNoticePublication } from "../test-support/noticePublication.js";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 
@@ -140,9 +141,75 @@ test("PostgreSQL models and Notice Board HTTP flows", { skip: !databaseUrl }, as
   await request(noticePath+"/"+ids.PUBLIC,{method:"DELETE",cookie:adminSession.cookies});
   await request(noticePath+"/"+ids.PUBLIC,{cookie:adminSession.cookies,status:404});
 
+  await t.test("saved bookmarks include archived and off-page notices, never unrelated notices", async () => {
+    // Save one item before the current first 100 are posted, plus one older than 30 days.
+    const { rows: [buried] } = await pool.query(
+      "INSERT INTO notices (title,notice_category_id,created_at) VALUES ('Buried bulletin',$1,NOW()-INTERVAL '10 days') RETURNING id",
+      [categoryId],
+    );
+    await pool.query(
+      "INSERT INTO notices (title,notice_category_id) SELECT 'News ' || seq, $1 FROM generate_series(1,105) seq",
+      [categoryId],
+    );
+    const legacy = (await request(noticePath + "?page=1&limit=10000")).json.data;
+    assert.equal(legacy.items.length, 100);
+    assert.ok(!legacy.items.some(({ id }) => id === buried.id || id === oldId));
+
+    const saved = (await request(noticePath + `?tab=saved&ids=${oldId},${buried.id},${buried.id}&limit=100`)).json.data;
+    assert.deepEqual(saved.items.map(({ id }) => id), [buried.id, oldId]);
+    assert.deepEqual(saved.pagination, { page: 1, limit: 100, totalItems: 2, totalPages: 1 });
+  });
+
+  await t.test("saved bookmarks respect visibility, combined filters, and stable pagination", async () => {
+    // PUBLIC fixture has been soft-deleted above; the other three remain.
+    const idsParam = [ids.PUBLIC, ids.BOTH, ids.STUDENTS, ids.PROFESSORS, oldId, 2147483647].join(",");
+    const query = noticePath + "?tab=saved&ids=" + idsParam;
+    const cases = [
+      [undefined, [oldId]],
+      [studentSession.cookies, [ids.STUDENTS, ids.BOTH, oldId]],
+      [professorSession.cookies, [ids.PROFESSORS, ids.BOTH, oldId]],
+      [adminSession.cookies, [ids.STUDENTS, ids.PROFESSORS, ids.BOTH, oldId]],
+    ];
+    for (const [cookie, expected] of cases) {
+      const { data } = (await request(query, { cookie })).json;
+      assert.deepEqual(data.items.map(({ id }) => id).sort((a, b) => a - b), expected.sort((a, b) => a - b));
+      assert.equal(data.pagination.totalItems, expected.length);
+    }
+    const archived = (await request(query + "&categoryId=" + categoryId + "&search=old")).json.data;
+    assert.deepEqual(archived.items.map(({ id }) => id), [oldId]);
+    const otherCategory = categoryResponse.json.data.find(({ id }) => id !== categoryId);
+    assert.equal((await request(query + "&categoryId=" + otherCategory.id)).json.data.pagination.totalItems, 0);
+    assert.equal((await request(query + "&date=" + today)).json.data.pagination.totalItems, 0);
+    assert.equal((await request(query + "&from=" + today)).json.data.pagination.totalItems, 0);
+    assert.equal((await request(query + "&to=2000-01-01")).json.data.pagination.totalItems, 0);
+
+    await pool.query("UPDATE notices SET created_at = $1::timestamptz WHERE id = ANY($2::integer[])", [
+      "2020-05-15T12:00:00Z", [ids.BOTH, ids.STUDENTS],
+    ]);
+    const tied = noticePath + `?tab=saved&ids=${ids.BOTH},${ids.STUDENTS}&limit=1`;
+    for (const [page, expected] of [[1, ids.BOTH], [2, ids.STUDENTS], [3, undefined]]) {
+      const data = (await request(tied + "&page=" + page, { cookie: studentSession.cookies })).json.data;
+      assert.deepEqual(data.items.map(({ id }) => id), expected === undefined ? [] : [expected]);
+      assert.deepEqual(data.pagination, { page, limit: 1, totalItems: 2, totalPages: 2 });
+    }
+  });
+
+  await t.test("saved mode rejects a missing, malformed, or oversized list instead of falling back to recent", async () => {
+    const endpoint = noticePath + "?tab=saved";
+    for (const suffix of ["", "&ids=", "&ids=0", "&ids=2.5", "&ids=2,,3", "&ids=-1", "&ids=2147483648",
+      "&ids=" + Array.from({ length: 101 }, (_, i) => i + 1).join(",")]) {
+      await request(endpoint + suffix, { status: 400 });
+    }
+    await request(endpoint + "&ids=" + Array.from({ length: 100 }, (_, i) => i + 1).join(",") + "&limit=100");
+  });
+
   // Token + OTP persistence without contacting any mail service.
   const refreshResponse = await request("/api/v1/auth/refresh",{method:"POST",cookie:studentSession.cookies});
   assert.equal(refreshResponse.json.data.role,"STUDENT");
+  assert.equal(refreshResponse.json.data.userId,studentId);
+  assert.equal(studentSession.json.data.userId,studentId);
+  assert.equal(professorSession.json.data.userId,professorId);
+  assert.equal(adminSession.json.data.userId,adminId);
   await request("/api/v1/auth/logout",{method:"POST",cookie:refreshResponse.cookies});
   const resetContext = randomUUID();
   await otp.createPasswordResetOtp({userId:studentId,userType:"STUDENT",otpHash:passwordHash,expiresAt:new Date(Date.now()+60000),resetContext});
@@ -154,4 +221,7 @@ test("PostgreSQL models and Notice Board HTTP flows", { skip: !databaseUrl }, as
   await tokens.deleteAllRefreshTokens(professorId,"PROFESSOR");
   const deleted = await pool.query("DELETE FROM password_reset_otp WHERE expires_at < NOW() - ($1::integer * INTERVAL '1 day')",[10]);
   assert.equal(deleted.rowCount,0);
+
+  await testNoticePublication(t, { origin, noticePath, pool, categoryId, adminCookie: adminSession.cookies });
+
 });

@@ -71,6 +71,7 @@ export const adminLogin = asyncHandler(async (req, res) => {
     new ApiResponse(
       {
         accessToken,
+        userId: admin.id,
         role: "ADMIN",
       },
       "Login successful",
