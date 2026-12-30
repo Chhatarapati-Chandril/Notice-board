@@ -53,6 +53,14 @@ test("a direct restricted record respects real database audience; campus sign-in
     await expect(page.getByRole("dialog")).toContainText(title);
     await page.getByRole("button", { name: "Close notice" }).click();
     await expect(page).toHaveURL(/\/noticeboard$/);
+    // The ordinary student session survives reload and signs out through the real API.
+    await page.getByText("Student", { exact: true }).click();
+    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await page.goto("/");
+    await expect(page.getByText("Public access", { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Public access", { exact: true })).toBeVisible();
     await professor.goto("/login");
     await completeLogin(professor, "PROFESSOR");
     await expect(
