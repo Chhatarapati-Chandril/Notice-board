@@ -31,7 +31,10 @@ export const archived = {
 const apiPath = "**/api/v1/**";
 const json = (route, data, status = 200) =>
   route.fulfill({ status, json: { data } });
-export async function fixture(page, { fail = false } = {}) {
+export async function fixture(
+  page,
+  { fail = false, emptyCollections = [] } = {},
+) {
   const calls = [];
   await page.route(apiPath, async (route) => {
     const url = new URL(route.request().url()),
@@ -70,6 +73,7 @@ export async function fixture(page, { fail = false } = {}) {
                 p.get("ids").split(",").includes(String(n.id)),
               )
             : notices;
+      if (emptyCollections.includes(tab)) rows = [];
       if (p.has("search"))
         rows = rows.filter((n) =>
           n.title.toLowerCase().includes(p.get("search").toLowerCase()),

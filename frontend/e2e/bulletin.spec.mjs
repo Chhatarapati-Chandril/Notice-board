@@ -123,6 +123,141 @@ test("unmatched filters offer clear next action rather than a fake empty bulleti
     page.getByRole("link", { name: notices[0].title, exact: true }),
   ).toBeVisible();
 });
+for (const collection of [
+  {
+    tab: "recent",
+    path: "/noticeboard",
+    emptyTitle: "No current notices yet.",
+    emptyNote: "When notices are published for your audience, they’ll appear here.",
+    action: "Browse the archive",
+    nextPath: "/noticeboard/archive",
+    nextLabel: "Archive",
+    nextTitle: "Notice archive",
+    nextRecord: archived,
+    nextTab: "old",
+  },
+  {
+    tab: "old",
+    path: "/noticeboard/archive",
+    emptyTitle: "No archived notices yet.",
+    emptyNote: "Notices move to the archive after 30 days.",
+    action: "View current notices",
+    nextPath: "/noticeboard",
+    nextLabel: "Current",
+    nextTitle: "Current notices",
+    nextRecord: notices[0],
+    nextTab: "recent",
+  },
+]) {
+  test(`unfiltered ${collection.tab === "recent" ? "current" : "archive"} empty collection offers a useful alternative`, async ({
+    page,
+    baseURL,
+  }) => {
+    const calls = await fixture(page, {
+      emptyCollections: [collection.tab],
+    });
+    await page.goto(collection.path);
+    const empty = page.getByRole("status").filter({
+      has: page.getByRole("heading", {
+        name: collection.emptyTitle,
+        exact: true,
+      }),
+    });
+    await expect(empty).toBeVisible();
+    await expect(empty).toContainText(collection.emptyNote);
+    await expect(page.getByText("0 notices", { exact: true })).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Clear filters", exact: true }),
+    ).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Next page" })).toHaveCount(0);
+    await empty.getByRole("button", { name: collection.action }).click();
+    await expect(page).toHaveURL(new URL(collection.nextPath, baseURL).href);
+    await expect(
+      page.getByRole("heading", { name: collection.nextTitle, exact: true }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("navigation", { name: "Notice collections" })
+        .getByRole("link", { name: collection.nextLabel, exact: true }),
+    ).toHaveAttribute("aria-current", "page");
+    await expect(
+      page.getByRole("link", { name: collection.nextRecord.title, exact: true }),
+    ).toBeVisible();
+    const listingCalls = calls.filter((u) => u.pathname.endsWith("/notices"));
+    expect(
+      listingCalls.some((u) => u.searchParams.get("tab") === collection.tab),
+    ).toBe(true);
+    expect(
+      listingCalls.some((u) => u.searchParams.get("tab") === collection.nextTab),
+    ).toBe(true);
+    expect(
+      listingCalls.every(
+        (u) =>
+          !["search", "categoryId", "from", "to"].some((k) =>
+            u.searchParams.has(k),
+          ),
+      ),
+    ).toBe(true);
+  });
+}
+
+test("a delayed notice detail error recovers through retry without losing filters or focus", async ({
+  page,
+  baseURL,
+}) => {
+  await fixture(page);
+  const collectionPath = "/noticeboard?q=Course&category=1";
+  await page.goto(collectionPath);
+  const opener = page.getByRole("link", {
+    name: notices[0].title,
+    exact: true,
+  });
+  let releaseFailure;
+  const firstResponse = new Promise((resolve) => {
+    releaseFailure = resolve;
+  });
+  let detailRequests = 0;
+  await page.route(`**/api/v1/noticeboard/notices/${notices[0].id}`, async (route) => {
+    detailRequests++;
+    if (detailRequests === 1) {
+      await firstResponse;
+      return route.fulfill({ status: 503, json: { data: null } });
+    }
+    return route.fallback();
+  });
+  const dialog = page.getByRole("dialog");
+  try {
+    await opener.click();
+    await expect(dialog.getByRole("status")).toHaveText("Opening notice…");
+  } finally {
+    releaseFailure();
+  }
+  await expect(
+    dialog.getByRole("heading", { name: "This notice couldn’t be opened." }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("heading", { name: "Notice unavailable" }),
+  ).toHaveCount(0);
+  const detailURL = page.url();
+  await dialog.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(
+    dialog.getByRole("heading", { name: notices[0].title, exact: true }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("link", { name: /Semester schedule/ }),
+  ).toHaveAttribute("href", "https://example.org/semester.pdf");
+  expect(detailRequests).toBe(2);
+  await expect(page).toHaveURL(detailURL);
+  await expect(page).toHaveTitle(new RegExp(notices[0].title));
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(new URL(collectionPath, baseURL).href);
+  await expect(page.getByRole("searchbox")).toHaveValue("Course");
+  await expect(page.getByLabel("Category", { exact: true })).toHaveValue("1");
+  await expect(opener).toBeFocused();
+});
+
 test("sign-in prompts for the real role credential and stays on bad password; guests cannot publish", async ({
   page,
 }) => {
