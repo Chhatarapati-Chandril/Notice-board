@@ -76,19 +76,22 @@
 .campus-header nav,
 .campus-brand {
   gap: 12px;
+  min-width: 0;
 }
 .campus-brand img {
+  flex: 0 0 auto;
   object-fit: contain;
   width: 44px;
   height: 44px;
   padding: 1px;
 }
 .campus-brand span {
+  min-width: 0;
   display: grid;
   gap: 3px;
 }
 .campus-brand strong {
-  font: 400 23px/1.15 var(--campus-heading);
+  font: 400 clamp(18px, 2.2vw, 23px)/1.2 var(--campus-heading);
 }
 .campus-brand small {
   font-size: 12px;
@@ -267,4 +270,33 @@
 .campus-navigation a:focus-visible {
   outline-color: #fff;
   outline-offset: -4px;
+}
+
+/* Compact institutional masthead: keep original artwork at its natural aspect ratio. */
+.campus-masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 92px;
+  padding-block: 8px;
+}
+.campus-masthead-artwork {
+  display: block;
+  flex: 0 1 660px;
+  max-width: 660px;
+  min-width: 0;
+  background: #fff;
+}
+.campus-masthead-artwork img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.campus-masthead-service {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  min-width: 0;
 }

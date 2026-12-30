@@ -35,8 +35,9 @@ export const noticeBoardTextIdentity = (branding) => [
 ];
 
 export const noticeBoardTextFooter = (branding) => [
-  `This is an automated message from ${branding.serviceName}.`,
-  ...(branding.institutional ? [] : ["Independent student-built pilot; not an official institute communication."]),
+  branding.institutional
+    ? `This is an automated message from ${branding.serviceName}.`
+    : "This automated message was sent by the independently operated Notice Board service.",
 ];
 
 // Links are constructed only from explicitly configured institutional origin

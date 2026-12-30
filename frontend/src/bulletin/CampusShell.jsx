@@ -10,6 +10,9 @@ import {
   withReturnTo,
 } from "./routes";
 
+const instituteName = "Indian Institute of Information Technology, Sonepat";
+const portalName = "Notice Board";
+
 export function CampusHeader() {
   const { role } = useSelector((s) => s.auth);
   const location = useLocation();
@@ -22,20 +25,21 @@ export function CampusHeader() {
       <a href="#main" className="campus-skip">
         Skip to content
       </a>
-      <div className="campus-wrap campus-header-inner">
+      <div className="campus-wrap campus-masthead">
         <Link
           to={HOME_PATH}
-          className="campus-brand"
-          aria-label="IIIT Sonepat campus portal home"
+          className="campus-masthead-artwork"
+          aria-label={`${instituteName} ${portalName} home`}
         >
-          <img src="/logo.png" alt="" width="44" height="44" />
-          <span>
-            <strong>IIIT Sonepat</strong>
-            <small>Campus portal</small>
-          </span>
+          <img
+            src="/institute-masthead-review.png"
+            alt="भारतीय सूचना प्रौद्योगिकी संस्थान सोनीपत — Indian Institute of Information Technology Sonepat. An Institute of National Importance."
+            width="1832"
+            height="220"
+          />
         </Link>
         {(member || !signingIn) && (
-          <nav aria-label="Account navigation">
+          <nav className="campus-masthead-service" aria-label="Account navigation">
             {role === "ADMIN" && (
               <Link className="campus-action primary" to={PUBLISH_PATH}>
                 <FiPlus aria-hidden="true" /> Publish
@@ -69,8 +73,8 @@ export function CampusFooter() {
   return (
     <footer className="campus-footer">
       <div className="campus-wrap">
-        <Link to={HOME_PATH}>IIIT Sonepat campus portal</Link>
-        <span>Student-built campus project</span>
+        <Link to={HOME_PATH}>IIIT Sonepat {portalName}</Link>
+        <span>Independently operated campus service</span>
       </div>
     </footer>
   );

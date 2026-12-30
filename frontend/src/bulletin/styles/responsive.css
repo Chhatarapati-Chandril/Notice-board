@@ -21,6 +21,9 @@
   }
   .campus-header-inner {
     min-height: 60px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-block: 10px;
   }
   .campus-header-inner nav {
     gap: 5px;
@@ -33,6 +36,7 @@
     font-size: 15px;
   }
   .campus-brand {
+    flex: 1 1 220px;
     gap: 8px;
   }
   .campus-brand img {
@@ -40,7 +44,7 @@
     height: 32px;
   }
   .campus-brand strong {
-    font-size: 18px;
+    font-size: 16px;
   }
   .campus-brand small {
     font-size: 10px;
@@ -266,5 +270,29 @@
     transition:
       background-color 130ms ease,
       color 130ms ease;
+  }
+}
+
+@media (max-width: 900px) {
+  .campus-masthead {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    min-height: auto;
+    padding-block: 8px;
+  }
+  .campus-masthead-artwork {
+    flex: none;
+    width: 100%;
+    margin-inline: auto;
+  }
+  .campus-masthead-service {
+    flex-wrap: wrap;
+    min-height: 44px;
+  }
+}
+@media (max-width: 680px) {
+  .campus-header .campus-masthead-service {
+    gap: 5px;
   }
 }
