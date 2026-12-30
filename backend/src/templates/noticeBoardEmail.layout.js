@@ -23,7 +23,7 @@ export const escapeEmailHtml = (value) =>
 export const emailParagraph = (html) =>
   `<p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:${palette.text};">${html}</p>`;
 
-// Shared letterhead and footer for this student-built campus service. Do not use
+// Shared letterhead and footer for this campus service. Do not use
 // institute seals or an official sender identity without institutional approval.
 export const noticeBoardEmailLayout = ({ heading, preheader, content, branding = resolveNoticeBoardBranding() }) => `<!doctype html>
 <html lang="en">
@@ -44,7 +44,7 @@ export const noticeBoardEmailLayout = ({ heading, preheader, content, branding =
             <td style="padding:20px 24px 0;">
               ${branding.institutional
                 ? `<img src="${escapeEmailHtml(branding.letterheadUrl)}" alt="${escapeEmailHtml(branding.instituteName)}" width="672" style="display:block;width:100%;max-width:672px;height:auto;margin:0 auto 12px;"><p style="margin:0 0 14px;text-align:center;color:${palette.text};font-size:14px;font-weight:bold;">${escapeEmailHtml(branding.serviceName)}</p>`
-                : `<p style="margin:0 0 6px;font-size:13px;line-height:1.4;letter-spacing:1.1px;font-weight:bold;color:${palette.navy};">NOTICE BOARD</p><p style="margin:0 0 18px;font-size:14px;line-height:1.5;color:${palette.muted};">For the campus community at<br><strong style="color:${palette.text};font-weight:normal;">${escapeEmailHtml(branding.instituteName)}</strong></p>`}
+                : `<p style="margin:0 0 8px;font-size:19px;line-height:1.3;font-weight:normal;color:${palette.navy};">${escapeEmailHtml(branding.serviceName)}</p><p style="margin:0 0 18px;font-size:13px;line-height:1.5;color:${palette.muted};">For the campus community at<br><strong style="color:${palette.text};font-size:16px;font-weight:normal;">${escapeEmailHtml(branding.instituteName)}</strong></p>`}
               <div style="height:1px;background-color:${palette.line};font-size:1px;line-height:1px;">&nbsp;</div>
             </td>
           </tr>
@@ -58,7 +58,7 @@ export const noticeBoardEmailLayout = ({ heading, preheader, content, branding =
             <td style="padding:0 28px 20px;">
               <div style="height:1px;background-color:${palette.line};font-size:1px;line-height:1px;">&nbsp;</div>
               <p style="margin:12px 0 4px;font-size:12px;line-height:1.5;color:${palette.muted};">${escapeEmailHtml(noticeBoardTextFooter(branding)[0])}</p>
-              ${branding.institutional ? "" : `<p style="margin:0;font-size:12px;line-height:1.5;color:${palette.muted};">Independent student-built pilot; not an official institute communication.</p>`}
+              ${noticeBoardTextFooter(branding).slice(1).map((line) => `<p style="margin:0;font-size:12px;line-height:1.5;color:${palette.muted};">${escapeEmailHtml(line)}</p>`).join("")}
             </td>
           </tr>
         </table>

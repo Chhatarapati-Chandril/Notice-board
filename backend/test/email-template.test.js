@@ -15,8 +15,8 @@ test("password recovery supplies matching HTML and plain-text content", () => {
     assert.match(body, /Do not share this code/);
     assert.match(body, /ignore this email/);
     assert.match(body, /Indian Institute of Information Technology, Sonepat/);
-    assert.match(body, /Independent student-built pilot/);
-    assert.match(body, /not an official institute communication/);
+    assert.match(body, /This automated message was sent by the independently operated Notice Board service\./);
+    assert.doesNotMatch(body, /student-built|pilot|not an official institute/i);
   }
   assert.equal(email.html.split(code).length, 2);
   assert.equal(email.text.split(code).length, 2);

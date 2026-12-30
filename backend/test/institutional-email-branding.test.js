@@ -51,7 +51,10 @@ test("approved institutional layout and all account-event samples use shared let
 test("the current pilot mode retains accurate identity and user-provided names are escaped", () => {
   const email = accountEventEmail("activated", { branding: resolveNoticeBoardBranding({}), recipientName: "Test < User" });
   assert.match(email.html, /Dear Test &lt; User,/);
-  assert.match(email.html, /Independent student-built pilot/);
+  for (const body of [email.html, email.text]) {
+    assert.match(body, /This automated message was sent by the independently operated Notice Board service\./);
+    assert.doesNotMatch(body, /student-built|pilot|not an official institute/i);
+  }
   assert.doesNotMatch(email.html, /href=/);
   assert.throws(() => accountEventEmail("invalid"));
 });

@@ -76,19 +76,22 @@
 .campus-header nav,
 .campus-brand {
   gap: 12px;
+  min-width: 0;
 }
 .campus-brand img {
+  flex: 0 0 auto;
   object-fit: contain;
   width: 44px;
   height: 44px;
   padding: 1px;
 }
 .campus-brand span {
+  min-width: 0;
   display: grid;
   gap: 3px;
 }
 .campus-brand strong {
-  font: 400 23px/1.15 var(--campus-heading);
+  font: 400 clamp(18px, 2.2vw, 23px)/1.2 var(--campus-heading);
 }
 .campus-brand small {
   font-size: 12px;

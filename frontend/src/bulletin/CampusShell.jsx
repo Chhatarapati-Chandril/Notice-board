@@ -10,6 +10,9 @@ import {
   withReturnTo,
 } from "./routes";
 
+const instituteName = "Indian Institute of Information Technology, Sonepat";
+const portalName = "Notice Board";
+
 export function CampusHeader() {
   const { role } = useSelector((s) => s.auth);
   const location = useLocation();
@@ -26,12 +29,12 @@ export function CampusHeader() {
         <Link
           to={HOME_PATH}
           className="campus-brand"
-          aria-label="IIIT Sonepat campus portal home"
+          aria-label={`${instituteName} ${portalName} home`}
         >
           <img src="/logo.png" alt="" width="44" height="44" />
           <span>
-            <strong>IIIT Sonepat</strong>
-            <small>Campus portal</small>
+            <strong>{instituteName}</strong>
+            <small>{portalName}</small>
           </span>
         </Link>
         {(member || !signingIn) && (
@@ -69,8 +72,8 @@ export function CampusFooter() {
   return (
     <footer className="campus-footer">
       <div className="campus-wrap">
-        <Link to={HOME_PATH}>IIIT Sonepat campus portal</Link>
-        <span>Student-built campus project</span>
+        <Link to={HOME_PATH}>IIIT Sonepat {portalName}</Link>
+        <span>Independently operated campus service</span>
       </div>
     </footer>
   );
