@@ -2,8 +2,8 @@
 // Outlook and other email clients may remove style blocks and remote fonts.
 const palette = Object.freeze({
   navy: "#173858",
-  text: "#263442",
-  muted: "#556473",
+  text: "#404040",
+  muted: "#545454",
   line: "#d4dce3",
   background: "#edf0f3",
   paper: "#ffffff",
@@ -41,13 +41,13 @@ export const noticeBoardEmailLayout = ({ heading, preheader, content }) => `<!do
           <tr>
             <td style="padding:26px 28px 0;">
               <p style="margin:0 0 6px;font-size:13px;line-height:1.4;letter-spacing:1.1px;font-weight:bold;color:${palette.navy};">NOTICE BOARD</p>
-              <p style="margin:0 0 18px;font-size:14px;line-height:1.5;color:${palette.muted};">For the campus community at<br><strong style="color:${palette.text};font-weight:normal;">Indian Institute of Information Technology, Sonepat</strong><br>Independent student-built pilot</p>
+              <p style="margin:0 0 18px;font-size:14px;line-height:1.5;color:${palette.muted};">For the campus community at<br><strong style="color:${palette.text};font-weight:normal;">Indian Institute of Information Technology, Sonepat</strong></p>
               <div style="height:1px;background-color:${palette.line};font-size:1px;line-height:1px;">&nbsp;</div>
             </td>
           </tr>
           <tr>
             <td style="padding:28px 28px 14px;">
-              <h1 style="margin:0 0 24px;font-family:Georgia,'Times New Roman',serif;font-weight:normal;font-size:28px;line-height:1.25;color:${palette.navy};">${escapeEmailHtml(heading)}</h1>
+              <h1 style="margin:0 0 24px;font-family:Arial,Helvetica,sans-serif;font-weight:normal;font-size:24px;line-height:1.35;color:${palette.text};">${escapeEmailHtml(heading)}</h1>
               ${content}
             </td>
           </tr>
@@ -55,7 +55,7 @@ export const noticeBoardEmailLayout = ({ heading, preheader, content }) => `<!do
             <td style="padding:0 28px 24px;">
               <div style="height:1px;background-color:${palette.line};font-size:1px;line-height:1px;">&nbsp;</div>
               <p style="margin:18px 0 4px;font-size:13px;line-height:1.55;color:${palette.muted};">This is an automated transactional email from Notice Board.</p>
-              <p style="margin:0;font-size:13px;line-height:1.55;color:${palette.muted};">An independent student project, not an official institute communication.</p>
+              <p style="margin:0;font-size:13px;line-height:1.55;color:${palette.muted};">Independent student-built pilot; not an official institute communication.</p>
             </td>
           </tr>
         </table>

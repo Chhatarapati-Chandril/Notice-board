@@ -11,7 +11,6 @@ export const passwordResetOtpEmail = (otp) => {
     text: [
       "NOTICE BOARD",
       "For the campus community at Indian Institute of Information Technology, Sonepat",
-      "Independent student-built pilot",
       "",
       heading,
       "",
@@ -28,7 +27,7 @@ export const passwordResetOtpEmail = (otp) => {
       "Notice Board Team",
       "",
       "This is an automated transactional email from Notice Board.",
-      "An independent student project, not an official institute communication.",
+      "Independent student-built pilot; not an official institute communication.",
     ].join("\n"),
     html: noticeBoardEmailLayout({
       heading,
