@@ -1,3 +1,5 @@
+import { parseFilters, setFilters } from "./model.js";
+
 /** Public routes are stable, shareable and separate from publisher operations. */
 export const HOME_PATH = "/";
 export const BOARD_PATH = "/noticeboard";
@@ -35,6 +37,15 @@ export function collectionLocation(tab, params) {
     pathname: COLLECTIONS[tab] ?? BOARD_PATH,
     search: query.size ? `?${query}` : "",
   };
+}
+/** Apply each filter to the committed browser URL, not a potentially stale
+ * React render. Rapid independent filter events must compose in history. */
+export function updateCollectionLocation(location, changes) {
+  const route = boardRoute(location.pathname);
+  if (!route) return null;
+  const params = new URLSearchParams(location.search);
+  const tab = changes.tab ?? route.tab ?? parseFilters(params).tab;
+  return collectionLocation(tab, setFilters(params, changes));
 }
 export function detailLocation(id, tab, params) {
   const query = new URLSearchParams(params);

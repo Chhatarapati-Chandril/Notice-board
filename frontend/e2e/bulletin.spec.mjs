@@ -575,3 +575,73 @@ test("sign-in from the notice board returns to that board, not the portal", asyn
     page.getByText("Student notices", { exact: true }),
   ).toBeVisible();
 });
+
+test("rapid independent filter events compose in committed history before React's next render", async ({
+  page,
+}) => {
+  const calls = await fixture(page);
+  await page.goto("/noticeboard");
+  await page
+    .locator('#board-category option[value="1"]')
+    .waitFor({ state: "attached" });
+  await page.getByRole("searchbox").fill("Course");
+  // Deliver genuine DOM form events in the same browser task, deliberately
+  // before React Router commits its deferred render. No navigation mocks or waits.
+  const trace = await page.evaluate(() => {
+    const category = document.querySelector("#board-category"),
+      date = document.querySelector("#board-date"),
+      trace = [];
+    document.querySelector(".notice-search-field button").click();
+    trace.push(location.search);
+    category.value = "1";
+    category.dispatchEvent(new Event("change", { bubbles: true }));
+    trace.push(location.search);
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    ).set.call(date, "2026-12-26");
+    date.dispatchEvent(new Event("input", { bubbles: true }));
+    date.dispatchEvent(new Event("change", { bubbles: true }));
+    trace.push(location.search);
+    return trace;
+  });
+  expect(trace).toEqual([
+    "?q=Course",
+    "?q=Course&category=1",
+    "?q=Course&category=1&date=2026-12-26",
+  ]);
+  await expect(page.getByText("1 notice", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: notices[0].title, exact: true }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(
+    /\/noticeboard\?q=Course&category=1&date=2026-12-26$/,
+  );
+  await page.reload();
+  await expect(page.getByRole("searchbox")).toHaveValue("Course");
+  await expect(page.getByLabel("Category", { exact: true })).toHaveValue("1");
+  await expect(page.getByLabel("Published on")).toHaveValue("2026-12-26");
+  await expect(page.getByText("1 notice", { exact: true })).toBeVisible();
+  expect(
+    calls.some(
+      (u) =>
+        u.pathname.endsWith("/notices") &&
+        u.searchParams.get("search") === "Course" &&
+        u.searchParams.get("categoryId") === "1" &&
+        u.searchParams.get("from") === "2026-12-26T00:00:00+05:30",
+    ),
+  ).toBe(true);
+  await page.goBack();
+  await expect(page).toHaveURL(/\?q=Course&category=1$/);
+  await expect(page.getByLabel("Published on")).toHaveValue("");
+  await expect(page.getByRole("searchbox")).toHaveValue("Course");
+  await page.goBack();
+  await expect(page).toHaveURL(/\?q=Course$/);
+  await expect(page.getByLabel("Category", { exact: true })).toHaveValue("");
+  await page.goForward();
+  await page.goForward();
+  await expect(page.getByText("1 notice", { exact: true })).toBeVisible();
+  await expect(page.getByRole("searchbox")).toHaveValue("Course");
+  await expect(page.getByLabel("Category", { exact: true })).toHaveValue("1");
+  await expect(page.getByLabel("Published on")).toHaveValue("2026-12-26");
+});
