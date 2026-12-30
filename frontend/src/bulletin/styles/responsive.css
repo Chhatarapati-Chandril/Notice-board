@@ -272,3 +272,21 @@
       color 130ms ease;
   }
 }
+
+@media (max-width: 680px) {
+  .campus-masthead {
+    padding-block: 10px;
+  }
+  .campus-masthead-service {
+    min-height: 60px;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  .campus-masthead-service > div {
+    flex: 1 1 155px;
+    min-width: 0;
+  }
+  .campus-masthead-title {
+    font-size: 20px;
+  }
+}

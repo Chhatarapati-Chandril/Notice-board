@@ -271,3 +271,26 @@
   outline-color: #fff;
   outline-offset: -4px;
 }
+
+/* Private artwork review: full original proportions and independent service identity. */
+.campus-masthead {
+  padding-block: 12px;
+}
+.campus-masthead-artwork {
+  display: block;
+  background: #fff;
+}
+.campus-masthead-artwork img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.campus-masthead-service {
+  border-top: 1px solid var(--campus-rule);
+  min-height: 64px;
+  padding-block: 8px;
+}
+.campus-masthead-title {
+  display: block;
+  font: 400 23px/1.2 var(--campus-heading);
+}

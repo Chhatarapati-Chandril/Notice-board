@@ -25,18 +25,24 @@ export function CampusHeader() {
       <a href="#main" className="campus-skip">
         Skip to content
       </a>
-      <div className="campus-wrap campus-header-inner">
+      <div className="campus-wrap campus-masthead">
         <Link
           to={HOME_PATH}
-          className="campus-brand"
+          className="campus-masthead-artwork"
           aria-label={`${instituteName} ${portalName} home`}
         >
-          <img src="/logo.png" alt="" width="44" height="44" />
-          <span>
-            <strong>{instituteName}</strong>
-            <small>{portalName}</small>
-          </span>
+          <img
+            src="/institute-masthead-review.png"
+            alt="भारतीय सूचना प्रौद्योगिकी संस्थान सोनीपत — Indian Institute of Information Technology Sonepat. An Institute of National Importance."
+            width="1832"
+            height="220"
+          />
         </Link>
+      </div>
+      <div className="campus-wrap campus-header-inner campus-masthead-service">
+        <div>
+          <span className="campus-masthead-title">{portalName}</span>
+        </div>
         {(member || !signingIn) && (
           <nav aria-label="Account navigation">
             {role === "ADMIN" && (
