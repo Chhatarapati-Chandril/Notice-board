@@ -3,7 +3,14 @@ import { test, expect } from "@playwright/test";
 test("a visitor opens the campus board, finds a real archived notice and saves it across reload", async ({
   page,
 }) => {
-  await page.goto("/noticeboard");
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Campus portal", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Notice board", exact: true })
+    .click();
   await expect(
     page.getByRole("link", {
       name: "Visitor reading-room hours",

@@ -22,6 +22,13 @@ test("a direct restricted record respects real database audience; campus sign-in
   try {
     await student.goto("/login");
     await completeLogin(student, "STUDENT");
+    await expect(
+      student.getByRole("heading", { name: "Campus portal", exact: true }),
+    ).toBeVisible();
+    await student
+      .getByRole("main")
+      .getByRole("link", { name: "Notice board", exact: true })
+      .click();
     const title = "Student-only course notice";
     const record = student.getByRole("link", { name: title, exact: true });
     await expect(record).toBeVisible();
@@ -48,6 +55,9 @@ test("a direct restricted record respects real database audience; campus sign-in
     await expect(page).toHaveURL(/\/noticeboard$/);
     await professor.goto("/login");
     await completeLogin(professor, "PROFESSOR");
+    await expect(
+      professor.getByRole("heading", { name: "Campus portal", exact: true }),
+    ).toBeVisible();
     await professor.goto(href);
     await expect(professor.getByRole("dialog")).toContainText(
       "Notice unavailable",

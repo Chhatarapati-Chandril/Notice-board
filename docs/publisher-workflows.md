@@ -1,6 +1,6 @@
 # Publishing and account workflows
 
-**Publish:** sign in with Publisher access, then choose **Publish** in the campus header (`/noticeboard/publish`; the previous `/post-notice` link still works). Choose the category and intended audience. An announcement needs a title and either notice text or an attachment. Guests can read **Everyone** notices; the other audiences require a corresponding campus role. Administrators see all notices.
+**Publish:** sign in with Publisher access, then choose **Publish a notice** from the publisher portal or **Publish** in the campus header (`/noticeboard/publish`; the previous `/post-notice` link still works). Choose the category and intended audience. An announcement needs a title and either notice text or an attachment. Guests can read **Everyone** notices; the other audiences require a corresponding campus role. Administrators see all notices.
 
 **Edit:** use the pencil beside a notice (`/noticeboard/notices/:id/edit`; the previous `/noticeboard/edit/:id` remains valid). Return or cancel restores the list used to open the editor. The existing category, audience and attached files are retained. The update API changes only title, text, category and audience; it does not replace files. The trash action on the bulletin asks for confirmation and removes the notice from the board. This is not a scheduled or moderated publishing system.
 

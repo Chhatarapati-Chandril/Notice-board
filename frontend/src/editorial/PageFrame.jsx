@@ -4,7 +4,6 @@ import CampusShell from "../bulletin/CampusShell";
 import "./editorial.css";
 
 export default function PageFrame({
-  area,
   title,
   description,
   back = "/noticeboard",
@@ -19,10 +18,6 @@ export default function PageFrame({
           {backLabel}
         </Link>
         <header className="editorial-mast">
-          <p className="campus-kicker">
-            <span className="press-rule" />
-            {area}
-          </p>
           <h1>{title}</h1>
           <p>{description}</p>
         </header>

@@ -6,7 +6,7 @@ import CampusShell from "./CampusShell";
 import api from "../redux/api";
 import { studentLogin, professorLogin } from "../redux/authapi";
 import { loginSuccess } from "../redux/authslice";
-import { returnFromSearch, withReturnTo } from "./routes";
+import { HOME_PATH, returnFromSearch, withReturnTo } from "./routes";
 export default function CampusLogin({ administrator = false }) {
   const [role, setRole] = useState("STUDENT"),
     [identifier, setIdentifier] = useState(""),
@@ -18,7 +18,10 @@ export default function CampusLogin({ administrator = false }) {
   const dispatch = useDispatch(),
     navigate = useNavigate();
   const { search } = useLocation();
-  const returnTo = returnFromSearch(search, { publisher: administrator });
+  const returnTo = returnFromSearch(search, {
+    publisher: administrator,
+    fallback: HOME_PATH,
+  });
   const expired = new URLSearchParams(search).get("expired") === "1";
   const student = !administrator && role === "STUDENT";
   const submit = async (e) => {
@@ -59,10 +62,7 @@ export default function CampusLogin({ administrator = false }) {
     <CampusShell>
       <main id="main" tabIndex="-1" className="campus-wrap campus-login">
         <section className="campus-login-intro">
-          <p className="campus-kicker">
-            <span className="press-rule" /> Campus communications
-          </p>
-          <h1>Campus access</h1>
+          <h1>{administrator ? "Publisher sign in" : "Campus sign in"}</h1>
           <p>
             {administrator
               ? "Sign in to publish and manage notices for the campus community."
@@ -74,7 +74,7 @@ export default function CampusLogin({ administrator = false }) {
         </section>
         <section className="campus-form" aria-labelledby="sign-in-title">
           <h2 id="sign-in-title">
-            {administrator ? "Publisher sign in" : "Campus sign in"}
+            {administrator ? "Publisher credentials" : "Account details"}
           </h2>
           {expired && (
             <p className="campus-session-message" role="status">

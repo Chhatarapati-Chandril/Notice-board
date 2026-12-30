@@ -117,3 +117,29 @@ test("auth return stays within real same-origin role-appropriate routes", () => 
   );
   assert.equal(pageTitle("/made-up"), "Page not found");
 });
+
+test("the real campus home is the default sign-in return; explicit and legacy board destinations survive", () => {
+  assert.equal(canonicalCollection("/", ""), null);
+  assert.equal(canonicalCollection("/home", ""), null);
+  assert.equal(
+    hrefOf(canonicalCollection("/home/noticeboard", "")),
+    "/noticeboard",
+  );
+  assert.equal(returnFromSearch(""), "/");
+  assert.equal(returnFromSearch("?returnTo=https://outside.invalid"), "/");
+  assert.equal(safeReturnTo("/home"), "/");
+  assert.equal(safeReturnTo("/", { collectionOnly: true }), "/noticeboard");
+  assert.equal(withReturnTo("/login", "/"), "/login");
+  assert.equal(
+    returnFromSearch(withReturnTo("/login", "/noticeboard").split("?")[1]),
+    "/noticeboard",
+  );
+  assert.equal(
+    returnFromSearch(
+      withReturnTo("/forgot-password", "/noticeboard/archive?q=x").split(
+        "?",
+      )[1],
+    ),
+    "/noticeboard/archive?q=x",
+  );
+});

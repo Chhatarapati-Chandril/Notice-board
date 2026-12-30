@@ -3,9 +3,6 @@
     grid-template-columns: 150px minmax(0, 1fr);
     gap: 28px;
   }
-  .bulletin-mast {
-    min-height: 154px;
-  }
   .board-filters {
     grid-template-columns: 1fr 1fr;
   }
@@ -25,8 +22,15 @@
   .campus-header-inner {
     min-height: 60px;
   }
-  .campus-header nav {
+  .campus-header-inner nav {
     gap: 5px;
+  }
+  .campus-navigation nav {
+    gap: 20px;
+  }
+  .campus-navigation a {
+    min-height: 44px;
+    font-size: 15px;
   }
   .campus-brand {
     gap: 8px;
@@ -36,7 +40,7 @@
     height: 32px;
   }
   .campus-brand strong {
-    font-size: 15px;
+    font-size: 18px;
   }
   .campus-brand small {
     font-size: 10px;
@@ -46,68 +50,62 @@
     padding: 0 9px;
   }
   .bulletin-mast {
-    min-height: 0;
-    margin-top: 10px;
-    grid-template-columns: 1fr;
-    padding: 15px 18px;
-    gap: 10px;
+    display: block;
+    padding: 25px 0 18px;
   }
   .bulletin-mast h1 {
-    font-size: clamp(31px, 7.8vw, 40px);
-    margin: 6px 0;
+    font-size: 34px;
+    margin: 0 0 6px;
   }
-  .bulletin-mast p:not(.campus-kicker) {
-    font-size: 14px;
+  .bulletin-mast p {
+    font-size: 15px;
   }
   .bulletin-context {
-    border-left: 0;
-    border-top: 1px solid #fff3;
-    padding: 8px 0 0;
-    display: flex;
-    gap: 10px;
-    align-items: baseline;
+    margin-top: 12px;
+    min-width: 0;
+    max-width: none;
   }
   .bulletin-context p:last-child {
     display: none;
   }
   .bulletin-context strong {
-    margin: 0;
     font-size: 14px;
+    margin: 0;
   }
   .bulletin-layout {
     display: block;
     padding: 0 0 30px;
   }
   .bulletin-sidebar {
-    padding: 8px 0 0;
-  }
-  .bulletin-sidebar > .campus-kicker {
-    display: none;
+    padding: 5px 0 0;
   }
   .bulletin-sidebar > nav {
     display: flex;
-    gap: 2px;
-    margin: 0 0 12px;
+    gap: 0;
+    margin: 0 0 19px;
     border-bottom: 1px solid var(--campus-rule);
   }
   .bulletin-sidebar nav a {
     flex: 1;
     justify-content: center;
     gap: 7px;
-    border: none;
+    border: 0;
     border-bottom: 2px solid transparent;
-    border-radius: var(--campus-radius) var(--campus-radius) 0 0;
     padding: 10px 3px;
     font-size: 14px;
   }
+  .bulletin-sidebar nav a[aria-current] {
+    border-bottom-color: var(--campus-accent);
+  }
   .bulletin-feed {
-    padding: 16px 12px 8px;
+    border: 0;
+    padding: 0 0 8px;
   }
   .feed-heading {
     gap: 8px;
   }
   .feed-heading h2 {
-    font-size: 25px;
+    font-size: 27px;
   }
   .notice-table-head {
     display: none;
@@ -163,13 +161,10 @@
     font-size: 34px;
   }
   .campus-login-intro {
-    padding: 20px;
+    padding: 0;
   }
   .campus-dialog article {
     padding: 18px;
-  }
-  .campus-kicker {
-    font-size: 11px;
   }
 }
 @media (max-width: 360px) {

@@ -1,4 +1,5 @@
 /** Public routes are stable, shareable and separate from publisher operations. */
+export const HOME_PATH = "/";
 export const BOARD_PATH = "/noticeboard";
 export const PUBLISH_PATH = `${BOARD_PATH}/publish`;
 export const COLLECTIONS = {
@@ -51,8 +52,14 @@ export const EDIT_PATH = (id) => `${BOARD_PATH}/notices/${id}/edit`;
 export function canonicalCollection(pathname, search) {
   const path = normalizePath(pathname);
   const params = new URLSearchParams(search);
-  const alias =
-    path === "/" || path === "/home" || path === "/home/noticeboard";
+  // The portal is home again. Only older home links carrying notice filters
+  // (or the explicit former board alias) should go to a collection.
+  const legacyHomeFilters =
+    ["/", "/home"].includes(path) &&
+    ["tab", "q", "category", "date", "page", "limit"].some((key) =>
+      params.has(key),
+    );
+  const alias = path === "/home/noticeboard" || legacyHomeFilters;
   if (!alias && !Object.hasOwn(collectionByPath, path)) return null;
   const explicit = collectionByPath[path];
   const legacy = params.get("tab");
@@ -78,7 +85,7 @@ export function isPublisherPath(pathname) {
 /** Never follow arbitrary external destinations, credentials, or a sign-in loop. */
 export function safeReturnTo(
   value,
-  { publisher = false, collectionOnly = false } = {},
+  { publisher = false, collectionOnly = false, fallback = BOARD_PATH } = {},
 ) {
   if (
     typeof value !== "string" ||
@@ -86,30 +93,39 @@ export function safeReturnTo(
     value.startsWith("//") ||
     value.includes("\\")
   )
-    return BOARD_PATH;
+    return fallback;
   let url;
   try {
     url = new URL(value, base);
   } catch {
-    return BOARD_PATH;
+    return fallback;
   }
-  if (url.origin !== base || url.username || url.password) return BOARD_PATH;
+  if (url.origin !== base || url.username || url.password) return fallback;
   const path = normalizePath(url.pathname);
   const canonical = canonicalCollection(path, url.search);
   if (canonical) return hrefOf(canonical);
-  if (collectionOnly) return BOARD_PATH;
+  if (collectionOnly) return fallback;
+  if (path === HOME_PATH || path === "/home") return HOME_PATH;
   const record = boardRoute(path);
   if (record?.detail && record.id !== null) return path + url.search;
   const admin = publisher ? normalizePublisherPath(path) : null;
-  return admin ? admin + url.search : BOARD_PATH;
+  return admin ? admin + url.search : fallback;
 }
-export function withReturnTo(path, value, options) {
-  const destination = safeReturnTo(value, options);
-  if (destination === BOARD_PATH) return path;
+export function withReturnTo(path, value, options = {}) {
+  const fallback =
+    options.fallback ??
+    (["/login", "/admin/login", "/forgot-password"].includes(path)
+      ? HOME_PATH
+      : BOARD_PATH);
+  const destination = safeReturnTo(value, { ...options, fallback });
+  if (destination === fallback) return path;
   return `${path}?${new URLSearchParams({ returnTo: destination })}`;
 }
-export const returnFromSearch = (search, options) =>
-  safeReturnTo(new URLSearchParams(search).get("returnTo"), options);
+export const returnFromSearch = (search, options = {}) =>
+  safeReturnTo(new URLSearchParams(search).get("returnTo"), {
+    fallback: HOME_PATH,
+    ...options,
+  });
 export function pageTitle(pathname) {
   const path = normalizePath(pathname);
   const record = boardRoute(path);
@@ -135,7 +151,7 @@ export function pageTitle(pathname) {
       "/unauthorized": "Access restricted",
     }[path] ||
     (["/", "/home", "/home/noticeboard"].includes(path)
-      ? "Campus Bulletin"
+      ? "Campus portal"
       : "Page not found")
   );
 }

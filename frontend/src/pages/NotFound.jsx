@@ -3,7 +3,6 @@ import PageFrame from "../editorial/PageFrame";
 export default function NotFound({ notice = false }) {
   return (
     <PageFrame
-      area="Campus communications"
       title={notice ? "Notice unavailable" : "Page not found"}
       description={
         notice

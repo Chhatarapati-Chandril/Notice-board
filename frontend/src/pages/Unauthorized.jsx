@@ -9,7 +9,6 @@ export default function Unauthorized() {
   const requested = returnFromSearch(search, { publisher: true });
   return (
     <PageFrame
-      area="Campus access"
       title="Access restricted"
       description="This page is for bulletin administrators. You can still read the notices available to your account."
     >

@@ -2,44 +2,29 @@
   flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(330px, 1fr);
-  align-items: center;
-  gap: clamp(22px, 4vw, 48px);
-  padding: 55px 0 62px;
+  align-items: start;
+  gap: clamp(30px, 6vw, 72px);
+  padding: clamp(40px, 6vw, 80px) 0 62px;
   max-width: 1040px;
 }
-.campus-login h1 {
-  font-size: clamp(36px, 4vw, 50px);
-}
 .campus-login-intro {
-  background: var(--campus-hero);
-  color: #fff;
-  border-radius: var(--campus-panel-radius);
-  padding: clamp(25px, 5vw, 52px);
-}
-.campus-login-intro .campus-kicker,
-.campus-login-intro p,
-.campus-login-intro a {
-  color: var(--campus-hero-muted);
-}
-.campus-login-intro a:hover {
-  color: #fff;
-}
-.campus-login-intro a:focus-visible {
-  outline-color: #b9ddff;
+  padding: 0;
+  color: var(--campus-ink);
 }
 .campus-login-intro p {
-  max-width: 44ch;
+  max-width: 46ch;
+  font-size: 16px;
+  line-height: 1.6;
+  margin-top: 10px;
 }
 .campus-login-intro a {
-  margin-top: 15px;
+  margin-top: 16px;
 }
 .campus-form {
   margin: 0;
   background: var(--campus-panel);
   border: 1px solid var(--campus-rule);
-  border-top: 3px solid var(--campus-accent);
   border-radius: var(--campus-panel-radius);
-  box-shadow: var(--campus-shadow);
   padding: clamp(22px, 3vw, 36px);
 }
 .campus-form h2 {
@@ -57,7 +42,7 @@
 }
 .campus-form legend {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--campus-muted);
   margin-bottom: 6px;
 }
@@ -93,7 +78,7 @@
   min-height: 44px;
   padding: 10px 16px;
   border-radius: var(--campus-radius);
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 .campus-submit:disabled {

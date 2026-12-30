@@ -235,9 +235,6 @@ function EditorForm({ categories, notice, back }) {
         </form>
       </div>
       <aside className="editorial-summary" aria-label="Publication details">
-        <p className="campus-kicker">
-          <span className="press-rule" /> Publication details
-        </p>
         <h2>Distribution</h2>
         <dl>
           <div>
@@ -287,7 +284,6 @@ export default function NoticeEditor({ id }) {
   const { state, data, status, retry } = useResource(load);
   return (
     <PageFrame
-      area="Publishing desk"
       back={back}
       title={id ? "Edit notice" : "Publish a notice"}
       description={

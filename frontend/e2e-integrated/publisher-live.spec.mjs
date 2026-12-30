@@ -16,6 +16,17 @@ async function signIn(page, role) {
       .fill(credentials.challenge);
   await page.getByLabel("Password", { exact: true }).fill(credentials.password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(
+    page
+      .getByRole("main")
+      .getByRole("heading", { name: "Campus portal", exact: true }),
+  ).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/");
+  const main = page.getByRole("main");
+  await expect(
+    main.getByRole("link", { name: "Publish a notice", exact: true }),
+  ).toHaveCount(role === "ADMIN" ? 1 : 0);
+  await main.getByRole("link", { name: "Notice board", exact: true }).click();
   await expect(page).toHaveURL(/\/noticeboard$/);
 }
 

@@ -83,7 +83,6 @@ export default function ForgotPassword() {
   };
   return (
     <PageFrame
-      area="Campus account"
       title="Recover access"
       description="Reset your student or professor password using your registered email."
       back={login}
@@ -106,7 +105,7 @@ export default function ForgotPassword() {
             </ol>
           </aside>
           <section className="campus-form editorial-form">
-            <p className="campus-kicker">Step {step + 1} of 3</p>
+            <p className="campus-form-step">Step {step + 1} of 3</p>
             <h2 tabIndex="-1" ref={heading}>
               {
                 [

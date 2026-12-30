@@ -11,12 +11,14 @@ import Login from "./pages/login";
 import AdminLogin from "./pages/AdminLogin";
 import ForgotPassword from "./pages/ForgotPassword";
 import NoticeBoard from "./pages/NoticeBoard";
+import CampusHome from "./pages/CampusHome";
 import PostNotice from "./pages/PostNotice";
 import Unauthorized from "./pages/Unauthorized";
 import AdminChangePassword from "./pages/AdminChangePassword";
 import UpdateNotice from "./pages/UpdateNotice";
 import NotFound from "./pages/NotFound";
 import {
+  HOME_PATH,
   BOARD_PATH,
   EDIT_PATH,
   PUBLISH_PATH,
@@ -29,6 +31,14 @@ import {
   withReturnTo,
 } from "./bulletin/routes";
 
+function HomeRoute() {
+  const location = useLocation();
+  const legacy = canonicalCollection(location.pathname, location.search);
+  if (legacy) return <Navigate to={legacy} replace />;
+  if (location.pathname !== HOME_PATH)
+    return <Navigate to={HOME_PATH + location.search} replace />;
+  return <CampusHome />;
+}
 function BoardRoute() {
   const location = useLocation();
   const canonical = canonicalCollection(location.pathname, location.search);
@@ -94,8 +104,8 @@ export default function App() {
     <>
       <RouteTitle />
       <Routes>
-        <Route path="/" element={<BoardRoute />} />
-        <Route path="/home" element={<BoardRoute />} />
+        <Route path={HOME_PATH} element={<HomeRoute />} />
+        <Route path="/home" element={<HomeRoute />} />
         <Route path="/home/noticeboard" element={<BoardRoute />} />
         <Route path={`${BOARD_PATH}/*`} element={<BoardRoute />} />
         <Route path="/login" element={<LoginRoute />} />

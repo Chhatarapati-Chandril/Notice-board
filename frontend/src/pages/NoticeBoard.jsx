@@ -156,28 +156,23 @@ function Board({ role, storageKey }) {
       <main id="main" tabIndex="-1" className="campus-wrap bulletin-main">
         <section className="bulletin-mast">
           <div>
-            <p className="campus-kicker">
-              <span className="press-rule" /> Campus communications
-            </p>
-            <h1>Campus Bulletin</h1>
+            <h1>Notice board</h1>
             <p>
               Academic notices, examinations and announcements from across the
               institute.
             </p>
           </div>
           <div className="bulletin-context">
-            <span className="campus-kicker">Your access</span>
-            <strong>{ROLES[role]} board</strong>
+            <strong>{ROLES[role]} notices</strong>
             <p>
               {role === "GUEST"
-                ? "Public notices. Sign in for announcements shared with your campus role."
+                ? "Sign in to read notices for your campus role."
                 : "Notices visible to your campus role appear here."}
             </p>
           </div>
         </section>
         <div className="bulletin-layout">
           <aside className="bulletin-sidebar">
-            <p className="campus-kicker">Browse the board</p>
             <nav aria-label="Notice collections">
               {Object.entries(VIEWS).map(([key, { label }]) => {
                 const Icon = ICONS[key];

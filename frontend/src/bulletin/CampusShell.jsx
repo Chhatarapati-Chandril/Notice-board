@@ -1,8 +1,14 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { FiArrowUpRight, FiPlus } from "react-icons/fi";
+import { FiPlus } from "react-icons/fi";
 import ProfileMenu from "../components/ProfileMenu";
-import { PUBLISH_PATH, hrefOf, withReturnTo } from "./routes";
+import {
+  HOME_PATH,
+  BOARD_PATH,
+  PUBLISH_PATH,
+  hrefOf,
+  withReturnTo,
+} from "./routes";
 
 export function CampusHeader() {
   const { role } = useSelector((s) => s.auth);
@@ -18,36 +24,42 @@ export function CampusHeader() {
       </a>
       <div className="campus-wrap campus-header-inner">
         <Link
-          to="/noticeboard"
+          to={HOME_PATH}
           className="campus-brand"
-          aria-label="IIIT Sonepat campus bulletin"
+          aria-label="IIIT Sonepat campus portal home"
         >
           <img src="/logo.png" alt="" width="44" height="44" />
           <span>
             <strong>IIIT Sonepat</strong>
-            <small>Academic notice portal</small>
+            <small>Campus portal</small>
           </span>
         </Link>
-        <nav aria-label="Account navigation">
-          {role === "ADMIN" && (
-            <Link className="campus-action primary" to={PUBLISH_PATH}>
-              <FiPlus aria-hidden="true" /> Publish
-            </Link>
-          )}
-          {member ? (
-            <ProfileMenu />
-          ) : signingIn ? (
-            <Link className="campus-action" to="/noticeboard">
-              Public bulletin
-            </Link>
-          ) : (
-            <Link
-              className="campus-action campus-signin"
-              to={withReturnTo("/login", hrefOf(location))}
-            >
-              Campus sign in <FiArrowUpRight aria-hidden="true" />
-            </Link>
-          )}
+        {(member || !signingIn) && (
+          <nav aria-label="Account navigation">
+            {role === "ADMIN" && (
+              <Link className="campus-action primary" to={PUBLISH_PATH}>
+                <FiPlus aria-hidden="true" /> Publish
+              </Link>
+            )}
+            {member ? (
+              <ProfileMenu />
+            ) : (
+              <Link
+                className="campus-action campus-signin"
+                to={withReturnTo("/login", hrefOf(location))}
+              >
+                Campus sign in
+              </Link>
+            )}
+          </nav>
+        )}
+      </div>
+      <div className="campus-navigation">
+        <nav className="campus-wrap" aria-label="Campus navigation">
+          <NavLink end to={HOME_PATH}>
+            Home
+          </NavLink>
+          <NavLink to={BOARD_PATH}>Notice board</NavLink>
         </nav>
       </div>
     </header>
@@ -57,9 +69,7 @@ export function CampusFooter() {
   return (
     <footer className="campus-footer">
       <div className="campus-wrap">
-        <span>
-          IIIT Sonepat <i>/</i> Campus Bulletin
-        </span>
+        <Link to={HOME_PATH}>IIIT Sonepat campus portal</Link>
         <span>Student-built campus project</span>
       </div>
     </footer>

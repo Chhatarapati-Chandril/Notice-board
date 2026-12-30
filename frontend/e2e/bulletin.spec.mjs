@@ -8,6 +8,13 @@ test("public entrance renders real controls and keyboard-accessible detail and a
   await fixture(page);
   await page.goto("/");
   await expect(
+    page.getByRole("heading", { name: "Campus portal", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Notice board", exact: true })
+    .click();
+  await expect(
     page.getByRole("heading", { name: "Current notices" }),
   ).toBeVisible();
   const cat = await page.locator("#board-category").boundingBox();
@@ -165,13 +172,23 @@ test("320px and 390px views expose collections, search and notice detail without
     await page.getByRole("button", { name: "Close notice" }).click();
   }
 });
-for (const surface of ["bulletin", "notice detail", "sign-in"]) {
+for (const surface of ["home", "bulletin", "notice detail", "sign-in"]) {
   test(surface + " has no automated WCAG A/AA violations", async ({ page }) => {
     // axe traverses the full rendered tree; keep the default deadline on normal interactions.
     test.setTimeout(90_000);
     await fixture(page);
-    await page.goto(surface === "sign-in" ? "/login" : "/noticeboard");
-    if (surface === "sign-in")
+    await page.goto(
+      surface === "home"
+        ? "/"
+        : surface === "sign-in"
+          ? "/login"
+          : "/noticeboard",
+    );
+    if (surface === "home")
+      await expect(
+        page.getByRole("heading", { name: "Campus portal", exact: true }),
+      ).toBeVisible();
+    else if (surface === "sign-in")
       await expect(page.getByLabel("Roll number")).toBeVisible();
     else {
       const title = page.getByRole("link", {
@@ -361,35 +378,56 @@ test("the local typeface really renders and phone reader controls stay accessibl
   await fixture(page);
   await page.setViewportSize({ width: 320, height: 780 });
   await page.goto("/noticeboard");
-  const heading = page.getByRole("heading", { name: "Campus Bulletin" });
-  await expect(heading).toBeVisible();
-  const faces = await page.evaluate(async () => {
-    const fonts = await document.fonts.load(
-      '650 31px "IBM Plex Sans Variable"',
-      "Campus Bulletin",
-    );
-    return fonts.map((f) => ({ family: f.family, status: f.status }));
+  const heading = page.getByRole("heading", {
+    name: "Notice board",
+    exact: true,
   });
-  expect(
-    faces.some(
-      (f) => f.family.includes("IBM Plex Sans") && f.status === "loaded",
-    ),
-  ).toBe(true);
+  await expect(heading).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: notices[0].title, exact: true }),
+  ).toBeVisible();
+  const fonts = await page.evaluate(async () => {
+    const result = [];
+    for (const family of ["Source Serif 4 Variable", "Open Sans Variable"]) {
+      const faces = await document.fonts.load(
+        `400 31px "${family}"`,
+        "Notice board",
+      );
+      result.push({
+        family,
+        loaded: faces.some(
+          (f) => f.family.includes(family) && f.status === "loaded",
+        ),
+      });
+    }
+    return result;
+  });
+  expect(fonts.every((f) => f.loaded)).toBe(true);
   const session = await page.context().newCDPSession(page);
   await session.send("DOM.enable");
   await session.send("CSS.enable");
   const tree = await session.send("DOM.getDocument");
-  const { nodeId } = await session.send("DOM.querySelector", {
-    nodeId: tree.root.nodeId,
-    selector: ".bulletin-mast h1",
-  });
-  const used = await session.send("CSS.getPlatformFontsForNode", { nodeId });
-  expect(
-    used.fonts.some(
-      (f) =>
-        f.isCustomFont && /Plex Sans/i.test(f.familyName) && f.glyphCount > 0,
-    ),
-  ).toBe(true);
+  for (const [selector, family] of [
+    [".bulletin-mast h1", /Source Serif 4/i],
+    [".notice-description a", /Open Sans/i],
+  ]) {
+    const { nodeId } = await session.send("DOM.querySelector", {
+      nodeId: tree.root.nodeId,
+      selector,
+    });
+    const used = await session.send("CSS.getPlatformFontsForNode", { nodeId });
+    expect(
+      used.fonts.some(
+        (f) => f.isCustomFont && family.test(f.familyName) && f.glyphCount > 0,
+      ),
+    ).toBe(true);
+    const weight = await page
+      .locator(selector)
+      .first()
+      .evaluate((el) => Number(getComputedStyle(el).fontWeight));
+    expect(weight).toBeLessThanOrEqual(500);
+  }
+  await expect(page.locator(".press-rule, .campus-kicker")).toHaveCount(0);
   for (const control of [
     page.getByRole("button", { name: "Filters", exact: true }),
     page.getByRole("button", { name: "Save " + notices[0].title, exact: true }),
@@ -404,4 +442,136 @@ test("the local typeface really renders and phone reader controls stay accessibl
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+});
+
+test("the portal is a real navigable directory, restores history and preserves legacy home links", async ({
+  page,
+}) => {
+  await fixture(page);
+  await page.goto("/home");
+  await expect(page).toHaveURL(/\/$/);
+  const main = page.getByRole("main");
+  const routes = [
+    ["Notice board", "/noticeboard", "Current notices"],
+    ["Notice archive", "/noticeboard/archive", "Notice archive"],
+    ["Saved notices", "/noticeboard/saved", "Saved notices"],
+    ["Campus sign in", "/login", "Campus sign in"],
+    ["Account recovery", "/forgot-password", "Recover access"],
+    ["Publisher access", "/admin/login", "Publisher sign in"],
+  ];
+  await expect(main.getByRole("link")).toHaveCount(routes.length);
+  for (const [name, path, title] of routes) {
+    const link = main.getByRole("link", { name, exact: true });
+    await expect(link).toHaveAttribute("href", path);
+    await link.click();
+    await expect(
+      page.getByRole("heading", { name: title, exact: true }),
+    ).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe(path);
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: title, exact: true }),
+    ).toBeVisible();
+    await page.goBack();
+    await expect(
+      page.getByRole("heading", { name: "Campus portal", exact: true }),
+    ).toBeVisible();
+  }
+  await main.getByRole("link", { name: "Notice board", exact: true }).click();
+  await page.goBack();
+  await page.goForward();
+  await expect(
+    page.getByRole("heading", { name: "Current notices", exact: true }),
+  ).toBeVisible();
+  await page.goto("/home/noticeboard?tab=old");
+  await expect(page).toHaveURL(/\/noticeboard\/archive$/);
+  await page
+    .getByRole("navigation", { name: "Campus navigation" })
+    .getByRole("link", { name: "Home", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Campus portal", exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(main.getByRole("link")).toHaveCount(routes.length);
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    for (const link of await main.getByRole("link").all()) {
+      const bounds = await link.boundingBox();
+      expect(bounds.height).toBeGreaterThanOrEqual(44);
+      expect(bounds.width).toBeGreaterThanOrEqual(44);
+    }
+  }
+});
+
+for (const role of ["STUDENT", "PROFESSOR", "ADMIN"]) {
+  test(`portal directory exposes only real ${role.toLowerCase()} destinations`, async ({
+    page,
+  }) => {
+    await fixture(page);
+    await page.addInitScript(
+      (role) =>
+        localStorage.setItem(
+          "auth",
+          JSON.stringify({ role, userIdentifier: "fixture" }),
+        ),
+      role,
+    );
+    await page.goto("/");
+    const main = page.getByRole("main");
+    await expect(
+      main.getByRole("heading", { name: "Campus portal", exact: true }),
+    ).toBeVisible();
+    await expect(
+      main.getByRole("link", { name: "Notice board", exact: true }),
+    ).toBeVisible();
+    await expect(
+      main.getByRole("link", { name: "Campus sign in", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      main.getByRole("link", { name: "Publisher access", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      main.getByRole("link", { name: "Publish a notice", exact: true }),
+    ).toHaveCount(role === "ADMIN" ? 1 : 0);
+    await expect(
+      main.getByRole("link", { name: "Change password", exact: true }),
+    ).toHaveCount(role === "ADMIN" ? 1 : 0);
+    await expect(
+      main.getByRole("link", { name: "Account recovery", exact: true }),
+    ).toHaveCount(role === "ADMIN" ? 0 : 1);
+  });
+}
+
+test("sign-in from the notice board returns to that board, not the portal", async ({
+  page,
+}) => {
+  await fixture(page);
+  await page.route("**/api/v1/auth/student/login", (r) =>
+    r.fulfill({
+      status: 200,
+      json: { data: { accessToken: "fixture", role: "STUDENT", userId: 42 } },
+    }),
+  );
+  await page.goto("/noticeboard");
+  await page
+    .getByRole("navigation", { name: "Account navigation" })
+    .getByRole("link", { name: "Campus sign in", exact: true })
+    .click();
+  expect(new URL(page.url()).searchParams.get("returnTo")).toBe("/noticeboard");
+  await page.getByLabel("Roll number").fill("88112233");
+  await page.getByLabel("Password", { exact: true }).fill("synthetic-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/noticeboard$/);
+  await expect(
+    page.getByRole("heading", { name: "Current notices", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Student notices", { exact: true }),
+  ).toBeVisible();
 });

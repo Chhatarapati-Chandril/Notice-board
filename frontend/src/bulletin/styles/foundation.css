@@ -1,27 +1,27 @@
-/* A technical institute's information system: cool neutrals, one institutional blue,
-   a separate status palette, and one locally served, scalable typeface. */
+/* Restrained institutional hierarchy: normal-weight headings, readable text,
+   quiet rules and one navy navigation/primary action color. */
 :root {
-  --campus-ink: #14283d;
-  --campus-muted: #506176;
-  --campus-paper: #f3f6fa;
+  --campus-ink: #182c38;
+  --campus-muted: #53616a;
+  --campus-paper: #fff;
   --campus-panel: #fff;
-  --campus-rule: #d4dce6;
-  --campus-border: #9baec1;
-  --campus-soft: #eaf1fa;
-  --campus-accent: #174d96;
-  --campus-accent-hover: #123c76;
+  --campus-rule: #d7dfe3;
+  --campus-border: #9ca9b1;
+  --campus-soft: #f3f5f6;
+  --campus-accent: #254f70;
+  --campus-accent-hover: #193c57;
   --campus-danger: #a52335;
-  --campus-hero: #13365c;
-  --campus-hero-muted: #d3e4fa;
-  --campus-focus: #1465a7;
+  --campus-nav: #203e59;
+  --campus-focus: #1264a7;
   --campus-sans:
-    "IBM Plex Sans Variable", ui-sans-serif, -apple-system, BlinkMacSystemFont,
+    "Open Sans Variable", ui-sans-serif, -apple-system, BlinkMacSystemFont,
     "Segoe UI", Arial, sans-serif;
+  --campus-heading:
+    "Source Serif 4 Variable", Georgia, "Times New Roman", serif;
   --campus-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   --campus-width: 1200px;
-  --campus-radius: 6px;
-  --campus-panel-radius: 8px;
-  --campus-shadow: 0 2px 6px #14283d08;
+  --campus-radius: 3px;
+  --campus-panel-radius: 4px;
 }
 .campus {
   min-height: 100svh;
@@ -43,8 +43,7 @@
 .campus-header {
   background: var(--campus-panel);
   color: var(--campus-ink);
-  border-top: 4px solid var(--campus-accent);
-  border-bottom: 1px solid var(--campus-rule);
+  border: 0;
   font-family: var(--campus-sans);
   position: relative;
   z-index: 2;
@@ -70,7 +69,7 @@
   justify-content: space-between;
 }
 .campus-header-inner {
-  min-height: 74px;
+  min-height: 72px;
   gap: 14px;
 }
 .campus-header nav,
@@ -88,10 +87,7 @@
   gap: 3px;
 }
 .campus-brand strong {
-  font-size: 20px;
-  line-height: 1.12;
-  letter-spacing: -0.02em;
-  font-weight: 650;
+  font: 400 23px/1.15 var(--campus-heading);
 }
 .campus-brand small {
   font-size: 12px;
@@ -106,29 +102,27 @@
   min-height: 44px;
   border: 1px solid var(--campus-border);
   border-radius: var(--campus-radius);
-  font: 600 14px/1.2 var(--campus-sans);
+  font: 500 14px/1.2 var(--campus-sans);
   cursor: pointer;
   text-decoration: none;
   background: transparent;
   color: var(--campus-ink);
 }
-.campus-header .campus-action {
+.campus-header .campus-action:not(.primary) {
   border-color: var(--campus-border);
   color: var(--campus-ink);
 }
-.campus-header .campus-action:hover {
+.campus-header .campus-action:not(.primary):hover {
   background: var(--campus-soft);
 }
 .campus-action.primary,
-.campus-submit,
-.campus-header .campus-signin {
+.campus-submit {
   background: var(--campus-accent);
   border-color: var(--campus-accent);
   color: white;
 }
 .campus-action.primary:hover,
-.campus-submit:hover:not(:disabled),
-.campus-header .campus-signin:hover {
+.campus-submit:hover:not(:disabled) {
   background: var(--campus-accent-hover);
   border-color: var(--campus-accent-hover);
 }
@@ -211,4 +205,43 @@
   :is(a, button, input, select, textarea, summary):focus-visible {
   outline: 3px solid var(--campus-focus);
   outline-offset: 3px;
+}
+
+.campus h1 {
+  font: 400 clamp(34px, 3.7vw, 44px)/1.3 var(--campus-heading);
+  margin: 0 0 8px;
+}
+.campus h2 {
+  font: 400 clamp(25px, 2.6vw, 29px)/1.4 var(--campus-heading);
+}
+.campus-navigation {
+  background: var(--campus-nav);
+  color: #fff;
+}
+.campus-navigation nav {
+  display: flex;
+  align-items: stretch;
+  gap: 22px;
+}
+.campus-navigation a {
+  font: 400 16px/1.6 var(--campus-sans);
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 1px;
+  color: #fff;
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+.campus-navigation a[aria-current="page"] {
+  font-weight: 550;
+  border-color: #fff;
+}
+.campus-navigation a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.campus-navigation a:focus-visible {
+  outline-color: #fff;
+  outline-offset: -4px;
 }

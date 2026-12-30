@@ -17,7 +17,7 @@ export default function AdminChangePassword() {
   const [form, setForm] = useState(empty);
   const [done, setDone] = useState(false);
   const { busy, error, run, setError } = useSubmission();
-  const { role, userIdentifier,userId } = useSelector((s) => s.auth);
+  const { role, userIdentifier, userId } = useSelector((s) => s.auth);
   const dispatch = useDispatch();
   const change = ({ target }) => {
     setError("");
@@ -62,7 +62,6 @@ export default function AdminChangePassword() {
   };
   return (
     <PageFrame
-      area="Publisher account"
       title="Change password"
       description="Update the password for your publisher account."
     >

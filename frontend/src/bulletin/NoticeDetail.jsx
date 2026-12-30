@@ -37,7 +37,7 @@ export default function NoticeDetail({
     >
       <article>
         <header>
-          <span className="campus-kicker">Notice details</span>
+          <span className="campus-dialog-label">Notice details</span>
           <button
             className="campus-icon"
             onClick={onClose}
