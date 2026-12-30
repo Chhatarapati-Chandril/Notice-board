@@ -298,11 +298,5 @@
   align-items: center;
   justify-content: flex-end;
   flex: 0 0 auto;
-  gap: 22px;
   min-width: 0;
-}
-.campus-masthead-title {
-  display: block;
-  font: 400 23px/1.2 var(--campus-heading);
-  white-space: nowrap;
 }

@@ -279,7 +279,7 @@
     align-items: stretch;
     gap: 0;
     min-height: auto;
-    padding-block: 8px 0;
+    padding-block: 8px;
   }
   .campus-masthead-artwork {
     flex: none;
@@ -287,19 +287,12 @@
     margin-inline: auto;
   }
   .campus-masthead-service {
-    justify-content: space-between;
     flex-wrap: wrap;
-    min-height: 54px;
-    gap: 8px 12px;
-    padding-block: 5px;
+    min-height: 44px;
   }
 }
 @media (max-width: 680px) {
-  .campus-masthead-service nav {
+  .campus-header .campus-masthead-service {
     gap: 5px;
-    flex-wrap: wrap;
-  }
-  .campus-masthead-title {
-    font-size: 20px;
   }
 }
