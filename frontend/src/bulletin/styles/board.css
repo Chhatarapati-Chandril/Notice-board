@@ -167,11 +167,18 @@
   min-height: 39px;
   padding: 0;
 }
-.notice-search-field:focus-within {
-  outline: 2px solid var(--campus-focus);
-  outline-offset: 2px;
+/* Editable controls keep a clear, in-place focus boundary when clicked or
+   reached by keyboard. No extra outer box or change to layout while typing. */
+:where(.campus)
+  :is(input, select, textarea):not([type="radio"], [type="checkbox"]):focus,
+.notice-search-field:has(input:focus) {
+  border-color: var(--campus-field-focus);
+  outline: 2px solid var(--campus-field-focus);
+  outline-offset: -2px;
 }
-.notice-search-field input:focus-visible {
+/* The parent supplies the shared focus boundary for this composite field.
+   The separate submit button retains its own keyboard indicator. */
+.notice-search-field input:focus {
   outline: 0;
 }
 .notice-search-field button {

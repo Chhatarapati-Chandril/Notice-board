@@ -13,6 +13,7 @@
   --campus-danger: #a52335;
   --campus-nav: #203e59;
   --campus-focus: #1264a7;
+  --campus-field-focus: #425b70;
   --campus-sans:
     "Open Sans Variable", ui-sans-serif, -apple-system, BlinkMacSystemFont,
     "Segoe UI", Arial, sans-serif;
@@ -205,6 +206,11 @@
   :is(a, button, input, select, textarea, summary):focus-visible {
   outline: 3px solid var(--campus-focus);
   outline-offset: 3px;
+}
+@media (forced-colors: active) {
+  :root {
+    --campus-field-focus: Highlight;
+  }
 }
 
 .campus h1 {

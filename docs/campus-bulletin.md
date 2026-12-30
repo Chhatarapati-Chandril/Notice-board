@@ -48,7 +48,7 @@ The frontend is a single-page app: direct URLs require a hosting rewrite to `ind
 - Saved collection stores IDs locally by account and loads only exact IDs in bounded batches, including older notices. API listing and detail queries recheck audiences and omit deleted records. Direct file hosting/access remains unchanged.
 - Notice titles are links, not one-off buttons: a reader can open in a separate tab or share the URL. Attachments keep descriptive filenames and disclose opening in a new tab. The modal handles keyboard focus and direct entry.
 - Search failure, no matching filters, no current notices, no archived notices, and no local saves are different states. Readers can recover without losing filters.
-- Mobile keeps the collections named and presents a progressive filter disclosure. Native controls, local font rendering, readable contrast and touch-target geometry are tested at narrow sizes.
+- Mobile keeps the collections named and presents a progressive filter disclosure. Native controls, local font rendering, readable contrast and touch-target geometry are tested at narrow sizes. Editable fields use a single muted, high-contrast 2px focus boundary inside the existing border on both mouse and keyboard focus. The composite search field uses the same boundary on its wrapper; other keyboard controls retain a separate focus indicator, and forced-colors mode uses the system Highlight color. Normal typing and text selection stay available.
 - [Publisher workflows](publisher-workflows.md) cover creation, editing, files, recovery and role changes. A submission with attachments becomes visible only after uploads and database writes succeed.
 
 ## Developer entry points and verification
