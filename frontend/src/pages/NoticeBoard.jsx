@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useRef, useState } from "react";
-import { useSearchParams, Link } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate, Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import {
   FiArrowLeft,
@@ -10,7 +10,6 @@ import {
 } from "react-icons/fi";
 import api from "../redux/api";
 import CampusShell from "../bulletin/CampusShell";
-import CampusDrawing from "../bulletin/CampusDrawing";
 import NoticeDetail from "../bulletin/NoticeDetail";
 import BoardFilters from "../bulletin/BoardFilters";
 import { NoticeList, BoardState } from "../bulletin/NoticeList";
@@ -25,6 +24,13 @@ import {
   setFilters,
 } from "../bulletin/model";
 import useResource from "../bulletin/useResource";
+import {
+  boardRoute,
+  collectionLocation,
+  detailLocation,
+  hrefOf,
+  withReturnTo,
+} from "../bulletin/routes";
 
 const getCategories = (signal) =>
   api.get("/noticeboard/categories", { signal }).then((r) => r.data.data);
@@ -32,24 +38,67 @@ const ICONS = { recent: FiList, old: FiArchive, saved: FiBookmark };
 const EMPTY = [];
 export default function NoticeBoard() {
   const { role, userIdentifier, userId } = useSelector((s) => s.auth);
-  const key = savedKey(role, userId ? "id:"+userId : userIdentifier);
+  const key = savedKey(role, userId ? "id:" + userId : userIdentifier);
   return <Board key={key} role={role || "GUEST"} storageKey={key} />;
 }
 function Board({ role, storageKey }) {
-  const [params, setParams] = useSearchParams(),
-    query = useMemo(() => parseFilters(params), [params]);
+  const location = useLocation(),
+    navigate = useNavigate();
+  const route = boardRoute(location.pathname);
+  const params = useMemo(
+    () => new URLSearchParams(location.search),
+    [location.search],
+  );
+  // Only the collection and filters drive listing requests. Opening a record adds
+  // a route segment (and optionally a legacy tab parameter), not a new feed query.
+  const tab = route.tab ?? parseFilters(params).tab;
+  const filterKey = useMemo(() => {
+    const filters = new URLSearchParams(params);
+    filters.delete("tab");
+    return filters.toString();
+  }, [params]);
+  const query = useMemo(
+    () => parseFilters(new URLSearchParams(filterKey), tab),
+    [filterKey, tab],
+  );
   const [saved, setSaved] = useState(() => readSaved(storageKey, localStorage));
-  const [selected, setSelected] = useState(null),
-    [message, setMessage] = useState("");
-  const opener = useRef(null);
-  const openNotice = (id, el) => {
-    opener.current = el;
-    setSelected(id);
+  const [message, setMessage] = useState("");
+  const selected = route.id ?? null,
+    isDetail = route.detail;
+  const opener = useRef(null),
+    priorDetail = useRef(isDetail),
+    feedTitle = useRef(null);
+  const onOpen = (event, id) => {
+    if (
+      event.button === 0 &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey &&
+      !event.altKey
+    )
+      opener.current = { element: event.currentTarget, id };
   };
+  const currentCollection = collectionLocation(query.tab, params);
   const closeNotice = () => {
-    setSelected(null);
-    requestAnimationFrame(() => opener.current?.focus());
+    if (location.state?.fromBoard === hrefOf(currentCollection)) navigate(-1);
+    else navigate(currentCollection, { replace: true });
   };
+  useEffect(() => {
+    if (priorDetail.current && !isDetail) {
+      const frame = requestAnimationFrame(() => {
+        const previous = opener.current;
+        const target = previous?.element.isConnected
+          ? previous.element
+          : previous
+            ? document.querySelector(`[data-notice-id="${previous.id}"]`)
+            : null;
+        (target || feedTitle.current)?.focus();
+      });
+      priorDetail.current = isDetail;
+      return () => cancelAnimationFrame(frame);
+    }
+    priorDetail.current = isDetail;
+  }, [isDetail]);
   const ids = query.tab === "saved" ? saved : EMPTY;
   const listing = useResource(
     useCallback((signal) => loadListing(api, query, ids, signal), [query, ids]),
@@ -73,7 +122,10 @@ function Board({ role, storageKey }) {
     pages = Math.max(1, pager?.totalPages || 0);
   const filtered = !!(query.search || query.date || query.category),
     clear = () => update({ q: "", date: "", category: "" });
-  const update = (changes) => setParams((p) => setFilters(p, changes));
+  const update = (changes) =>
+    navigate(
+      collectionLocation(changes.tab ?? query.tab, setFilters(params, changes)),
+    );
   const toggle = (id) => {
     const next = saved.includes(id)
       ? saved.filter((n) => n !== id)
@@ -101,21 +153,27 @@ function Board({ role, storageKey }) {
   };
   return (
     <CampusShell>
-      <main id="main" className="campus-wrap bulletin-main">
+      <main id="main" tabIndex="-1" className="campus-wrap bulletin-main">
         <section className="bulletin-mast">
           <div>
             <p className="campus-kicker">
               <span className="press-rule" /> Campus communications
             </p>
-            <h1>
-              Campus Bulletin<span>.</span>
-            </h1>
+            <h1>Campus Bulletin</h1>
             <p>
               Academic notices, examinations and announcements from across the
               institute.
             </p>
           </div>
-          <CampusDrawing />
+          <div className="bulletin-context">
+            <span className="campus-kicker">Your access</span>
+            <strong>{ROLES[role]} board</strong>
+            <p>
+              {role === "GUEST"
+                ? "Public notices. Sign in for announcements shared with your campus role."
+                : "Notices visible to your campus role appear here."}
+            </p>
+          </div>
         </section>
         <div className="bulletin-layout">
           <aside className="bulletin-sidebar">
@@ -126,15 +184,15 @@ function Board({ role, storageKey }) {
                 return (
                   <Link
                     key={key}
-                    to={{
-                      pathname: "/noticeboard",
-                      search: setFilters(params, {
+                    to={collectionLocation(
+                      key,
+                      setFilters(params, {
                         tab: key,
                         date: "",
                         category: "",
                         q: "",
-                      }).toString(),
-                    }}
+                      }),
+                    )}
                     aria-current={key === query.tab ? "page" : undefined}
                   >
                     <Icon aria-hidden="true" />
@@ -143,25 +201,13 @@ function Board({ role, storageKey }) {
                 );
               })}
             </nav>
-            <div className="bulletin-audience">
-              <span className="campus-kicker">Your access</span>
-              <strong>{ROLES[role]} board</strong>
-              <p>
-                {role === "GUEST"
-                  ? "You’re reading public notices. Sign in for announcements shared with your campus role."
-                  : "Notices visible to your campus role appear here."}
-              </p>
-              {role === "GUEST" && (
-                <Link to="/login">
-                  Campus sign in <FiArrowRight aria-hidden="true" />
-                </Link>
-              )}
-            </div>
           </aside>
           <section className="bulletin-feed" aria-labelledby="feed-title">
             <div className="feed-heading">
               <div>
-                <h2 id="feed-title">{view.title}</h2>
+                <h2 id="feed-title" ref={feedTitle} tabIndex="-1">
+                  {view.title}
+                </h2>
                 <p>
                   {query.date
                     ? "Showing the selected publication date."
@@ -213,7 +259,9 @@ function Board({ role, storageKey }) {
               <NoticeList
                 items={rows}
                 saved={saved}
-                onOpen={openNotice}
+                onOpen={onOpen}
+                noticeLocation={(id) => detailLocation(id, query.tab, params)}
+                fromBoard={hrefOf(currentCollection)}
                 onSave={toggle}
                 admin={role === "ADMIN"}
                 onDelete={remove}
@@ -298,10 +346,19 @@ function Board({ role, storageKey }) {
           </section>
         </div>
       </main>
-      {selected !== null && (
+      {isDetail && (
         <NoticeDetail
           item={detail.data}
-          state={detail.state}
+          state={
+            selected === null || [403, 404].includes(detail.status)
+              ? "unavailable"
+              : detail.state
+          }
+          signIn={
+            role === "GUEST" && selected !== null
+              ? withReturnTo("/login", hrefOf(location))
+              : null
+          }
           onRetry={detail.retry}
           onClose={closeNotice}
         />

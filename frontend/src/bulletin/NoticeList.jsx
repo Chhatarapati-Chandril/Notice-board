@@ -7,6 +7,7 @@ import {
 } from "react-icons/fi";
 import { Link } from "react-router-dom";
 import { formatDate } from "./model";
+import { EDIT_PATH } from "./routes";
 
 export function BoardState({ title, note, action, label, error = false }) {
   return (
@@ -26,55 +27,74 @@ export function BoardState({ title, note, action, label, error = false }) {
     </div>
   );
 }
-export function NoticeList({ items, saved, onOpen, onSave, admin, onDelete }) {
+export function NoticeList({
+  items,
+  saved,
+  onOpen,
+  noticeLocation,
+  fromBoard,
+  onSave,
+  admin,
+  onDelete,
+}) {
   return (
-    <ol className="notice-ledger">
-      {items.map((n) => (
-        <li key={n.id}>
-          <div className="notice-date">
-            <time dateTime={n.created_at}>{formatDate(n.created_at)}</time>
-          </div>
-          <div className="notice-description">
-            <small>{n.category?.name || "Notice"}</small>
-            <h3>
-              <button
-                type="button"
-                onClick={(e) => onOpen(n.id, e.currentTarget)}
-              >
-                {n.title}
-              </button>
-            </h3>
-          </div>
-          <div className="notice-tools">
-            <button
-              className="campus-icon"
-              aria-label={`Save ${n.title}`}
-              aria-pressed={saved.includes(n.id)}
-              onClick={() => onSave(n.id)}
-            >
-              <FiBookmark />
-            </button>
-            {admin && (
-              <>
+    <>
+      <div className="notice-table-head" aria-hidden="true">
+        <span>Published</span>
+        <span>Notice</span>
+        <span>{admin ? "Actions" : "Saved"}</span>
+      </div>
+      <ol className="notice-ledger">
+        {items.map((n) => (
+          <li key={n.id}>
+            <div className="notice-date">
+              <time dateTime={n.created_at}>{formatDate(n.created_at)}</time>
+            </div>
+            <div className="notice-description">
+              <h3>
                 <Link
-                  className="campus-icon"
-                  aria-label={`Edit ${n.title}`}
-                  to={`/noticeboard/edit/${n.id}`}
+                  to={noticeLocation(n.id)}
+                  state={{ fromBoard }}
+                  data-notice-id={n.id}
+                  onClick={(event) => onOpen(event, n.id)}
                 >
-                  <FiEdit2 />
+                  {n.title}
                 </Link>
-                <button
-                  className="campus-icon"
-                  aria-label={`Delete ${n.title}`}
-                  onClick={() => onDelete(n)}
-                >
-                  <FiTrash2 />
-                </button>
-              </>
-            )}
-          </div>
-        </li>
-      ))}
-    </ol>
+              </h3>
+              <small>{n.category?.name || "Notice"}</small>
+            </div>
+            <div className="notice-tools">
+              <button
+                className="campus-icon"
+                aria-label={`Save ${n.title}`}
+                aria-pressed={saved.includes(n.id)}
+                onClick={() => onSave(n.id)}
+              >
+                <FiBookmark />
+              </button>
+              {admin && (
+                <>
+                  <Link
+                    className="campus-icon"
+                    aria-label={`Edit ${n.title}`}
+                    to={EDIT_PATH(n.id)}
+                    state={{ fromBoard }}
+                  >
+                    <FiEdit2 />
+                  </Link>
+                  <button
+                    className="campus-icon"
+                    aria-label={`Delete ${n.title}`}
+                    onClick={() => onDelete(n)}
+                  >
+                    <FiTrash2 />
+                  </button>
+                </>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }

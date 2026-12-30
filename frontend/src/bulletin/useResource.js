@@ -10,9 +10,14 @@ export default function useResource(load) {
         if (!controller.signal.aborted)
           setResult({ data, state: "ready", load, attempt });
       })
-      .catch(() => {
+      .catch((error) => {
         if (!controller.signal.aborted)
-          setResult({ state: "error", load, attempt });
+          setResult({
+            state: "error",
+            status: error?.response?.status,
+            load,
+            attempt,
+          });
       });
     return () => controller.abort();
   }, [load, attempt]);

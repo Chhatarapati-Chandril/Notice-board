@@ -68,8 +68,16 @@ export function readSaved(key, storage) {
     return [];
   }
 }
-export function parseFilters(params) {
-  const tab = params.get("tab");
+function validCalendarDay(value) {
+  if (!/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) return false;
+  const instant = new Date(value + "T00:00:00Z");
+  return (
+    Number.isFinite(instant.getTime()) &&
+    instant.toISOString().slice(0, 10) === value
+  );
+}
+export function parseFilters(params, pathTab) {
+  const tab = pathTab ?? params.get("tab");
   const size = Number(params.get("limit"));
   const category = params.get("category") || "";
   const date = params.get("date") || "";
@@ -77,10 +85,14 @@ export function parseFilters(params) {
   return {
     tab: Object.hasOwn(VIEWS, tab) ? tab : "recent",
     search: params.get("q") || "",
-    category: /^[1-9]\d*$/.test(category) ? category : "",
-    date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "",
+    category:
+      /^[1-9]\d*$/.test(category) && Number(category) <= 2147483647
+        ? category
+        : "",
+    date: validCalendarDay(date) ? date : "",
     limit: PAGE_SIZES.includes(size) ? size : PAGE_SIZES[0],
-    page: Number.isSafeInteger(page) && page > 0 ? page : 1,
+    page:
+      Number.isSafeInteger(page) && page > 0 && page <= 2147483647 ? page : 1,
   };
 }
 export function setFilters(current, changes) {

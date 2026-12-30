@@ -1,18 +1,31 @@
 .campus-login {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(295px, 0.7fr);
+  grid-template-columns: minmax(0, 1.05fr) minmax(330px, 1fr);
   align-items: center;
-  gap: clamp(34px, 7vw, 115px);
+  gap: clamp(22px, 4vw, 48px);
   padding: 55px 0 62px;
   max-width: 1040px;
 }
 .campus-login h1 {
-  font-size: clamp(56px, 6vw, 82px);
+  font-size: clamp(36px, 4vw, 50px);
 }
-.campus-login .campus-drawing {
-  margin: 30px 0 0;
-  max-width: 350px;
+.campus-login-intro {
+  background: var(--campus-hero);
+  color: #fff;
+  border-radius: var(--campus-panel-radius);
+  padding: clamp(25px, 5vw, 52px);
+}
+.campus-login-intro .campus-kicker,
+.campus-login-intro p,
+.campus-login-intro a {
+  color: var(--campus-hero-muted);
+}
+.campus-login-intro a:hover {
+  color: #fff;
+}
+.campus-login-intro a:focus-visible {
+  outline-color: #b9ddff;
 }
 .campus-login-intro p {
   max-width: 44ch;
@@ -24,7 +37,9 @@
   margin: 0;
   background: var(--campus-panel);
   border: 1px solid var(--campus-rule);
-  border-top: 3px solid var(--campus-ink);
+  border-top: 3px solid var(--campus-accent);
+  border-radius: var(--campus-panel-radius);
+  box-shadow: var(--campus-shadow);
   padding: clamp(22px, 3vw, 36px);
 }
 .campus-form h2 {
@@ -41,7 +56,7 @@
   margin: 0;
 }
 .campus-form legend {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--campus-muted);
   margin-bottom: 6px;
@@ -58,20 +73,20 @@
   flex: 1;
   display: flex;
   justify-content: center;
-  min-height: 42px;
+  min-height: 44px;
   cursor: pointer;
   color: var(--campus-ink);
 }
 .campus-roles label:has(:checked) {
   background: var(--campus-soft);
-  box-shadow: inset 0 -2px var(--campus-rust);
+  box-shadow: inset 0 -2px var(--campus-accent);
 }
 .campus-roles label:focus-within {
   outline: 2px solid var(--campus-focus);
   outline-offset: -3px;
 }
 .campus-roles input {
-  accent-color: var(--campus-rust);
+  accent-color: var(--campus-accent);
 }
 .campus-submit {
   width: 100%;
@@ -88,9 +103,9 @@
   margin-top: 10px;
 }
 .campus-form .campus-error {
-  border-left: 3px solid var(--campus-rust);
+  border-left: 3px solid var(--campus-danger);
   padding: 6px 10px;
-  color: var(--campus-rust);
+  color: var(--campus-danger);
   font-size: 13px;
 }
 .campus-pass {
@@ -104,4 +119,13 @@
 .campus-pass button {
   position: absolute;
   right: 2px;
+}
+
+.campus-form .campus-session-message {
+  background: var(--campus-soft);
+  border-left: 3px solid var(--campus-accent);
+  padding: 10px 12px;
+  margin-bottom: 16px;
+  color: var(--campus-ink);
+  font-size: 14px;
 }

@@ -13,7 +13,7 @@ test("public entrance renders real controls and keyboard-accessible detail and a
   const cat = await page.locator("#board-category").boundingBox();
   const day = await page.locator("#board-date").boundingBox();
   expect(Math.abs(cat.y - day.y)).toBeLessThan(2);
-  const title = page.getByRole("button", {
+  const title = page.getByRole("link", {
     name: notices[0].title,
     exact: true,
   });
@@ -45,7 +45,7 @@ test("combined search/category/date survive reload; clearing restores count and 
   await page.reload();
   await expect(page.getByRole("searchbox")).toHaveValue("Course");
   await expect(
-    page.getByRole("button", { name: notices[0].title, exact: true }),
+    page.getByRole("link", { name: notices[0].title, exact: true }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Clear filters", exact: true })
@@ -54,7 +54,7 @@ test("combined search/category/date survive reload; clearing restores count and 
   await page.getByRole("button", { name: "Next page" }).click();
   await expect(page.getByText("Page 2 of 2")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: notices[10].title, exact: true }),
+    page.getByRole("link", { name: notices[10].title, exact: true }),
   ).toBeVisible();
 });
 test("archive and saved share exact ID lookup, persist reload and never request 10000", async ({
@@ -68,11 +68,11 @@ test("archive and saved share exact ID lookup, persist reload and never request 
     .click();
   await page.getByRole("link", { name: "Saved", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: archived.title, exact: true }),
+    page.getByRole("link", { name: archived.title, exact: true }),
   ).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole("button", { name: archived.title, exact: true }),
+    page.getByRole("link", { name: archived.title, exact: true }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Save " + archived.title, exact: true })
@@ -99,7 +99,7 @@ test("network error is not an empty feed; retry recovers without losing location
   await expect(page.getByRole("alert")).toContainText("couldn’t load");
   await page.getByRole("button", { name: "Retry", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: notices[0].title, exact: true }),
+    page.getByRole("link", { name: notices[0].title, exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("searchbox")).toHaveValue("Course");
 });
@@ -113,7 +113,7 @@ test("unmatched filters offer clear next action rather than a fake empty bulleti
   ).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).first().click();
   await expect(
-    page.getByRole("button", { name: notices[0].title, exact: true }),
+    page.getByRole("link", { name: notices[0].title, exact: true }),
   ).toBeVisible();
 });
 test("sign-in prompts for the real role credential and stays on bad password; guests cannot publish", async ({
@@ -152,7 +152,7 @@ test("320px and 390px views expose collections, search and notice detail without
       page.getByRole("link", { name: "Archive", exact: true }),
     ).toBeVisible();
     await page
-      .getByRole("button", { name: notices[0].title, exact: true })
+      .getByRole("link", { name: notices[0].title, exact: true })
       .click();
     await expect(page.getByRole("dialog")).toContainText(
       "Semester schedule.pdf",
@@ -174,7 +174,7 @@ for (const surface of ["bulletin", "notice detail", "sign-in"]) {
     if (surface === "sign-in")
       await expect(page.getByLabel("Roll number")).toBeVisible();
     else {
-      const title = page.getByRole("button", {
+      const title = page.getByRole("link", {
         name: notices[0].title,
         exact: true,
       });
@@ -252,4 +252,156 @@ test("a failed sign-out is not misrepresented as a public session; successful re
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   expect(await page.evaluate(() => localStorage.getItem("auth"))).toBeNull();
+});
+
+test("semantic collection and notice links keep filters through back, forward, reload and a new tab", async ({
+  page,
+  context,
+}) => {
+  await fixture(page);
+  await page.goto("/home?tab=old&q=Previous&category=3");
+  await expect(page).toHaveURL(
+    /\/noticeboard\/archive\?q=Previous&category=3$/,
+  );
+  const link = page.getByRole("link", { name: archived.title, exact: true });
+  const target = await link.getAttribute("href");
+  expect(target).toMatch(/^\/noticeboard\/notices\/1\?/);
+  await link.click();
+  await expect(page.getByRole("dialog")).toContainText(archived.title);
+  await expect(page).toHaveURL(/\/noticeboard\/notices\/1\?/);
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(link).toBeFocused();
+  await expect(page.getByRole("searchbox")).toHaveValue("Previous");
+  await page.goForward();
+  await expect(page.getByRole("dialog")).toContainText(archived.title);
+  await page.reload();
+  await expect(page.getByRole("dialog")).toContainText(archived.title);
+  await expect(page).toHaveTitle(new RegExp(archived.title));
+  await page.getByRole("button", { name: "Close notice" }).click();
+  await expect(page).toHaveURL(
+    /\/noticeboard\/archive\?q=Previous&category=3$/,
+  );
+  const direct = await context.newPage();
+  await fixture(direct);
+  try {
+    await direct.goto(target);
+    await expect(direct.getByRole("dialog")).toContainText(archived.title);
+    await direct.keyboard.press("Escape");
+    await expect(direct).toHaveURL(
+      /\/noticeboard\/archive\?q=Previous&category=3$/,
+    );
+    await expect(
+      direct.getByRole("heading", { name: "Notice archive" }),
+    ).toBeFocused();
+  } finally {
+    await direct.close();
+  }
+});
+test("unknown paths are explicit and invalid/missing notice IDs cannot leak or cause malformed requests", async ({
+  page,
+}) => {
+  const calls = await fixture(page);
+  await page.goto("/not-a-real-page");
+  await expect(
+    page.getByRole("heading", { name: "Page not found" }),
+  ).toBeVisible();
+  await expect(page).toHaveTitle(/Page not found/);
+  await page.goto("/noticeboard/notices/not-a-number");
+  await expect(
+    page
+      .getByRole("dialog")
+      .getByRole("heading", { name: "Notice unavailable" }),
+  ).toBeVisible();
+  expect(calls.some((u) => u.pathname.includes("not-a-number"))).toBe(false);
+  await page.getByRole("button", { name: "Return to the board" }).click();
+  await expect(page).toHaveURL(/\/noticeboard$/);
+  await page.goto("/noticeboard/notices/99999");
+  await expect(page.getByRole("dialog")).toContainText("Notice unavailable");
+  await expect(
+    page.getByRole("dialog").getByRole("button", { name: "Try again" }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("dialog")
+    .getByRole("link", { name: "Campus sign in" })
+    .click();
+  await expect(page).toHaveURL(/\/login\?returnTo=/);
+  expect(new URL(page.url()).searchParams.get("returnTo")).toBe(
+    "/noticeboard/notices/99999",
+  );
+});
+test("publisher alias guard restores a safe requested URL after sign-in", async ({
+  page,
+}) => {
+  await fixture(page);
+  await page.route("**/api/v1/auth/admin/login", (r) =>
+    r.fulfill({
+      status: 200,
+      json: { data: { accessToken: "fixture", role: "ADMIN", userId: 42 } },
+    }),
+  );
+  await page.goto("/post-notice");
+  await expect(
+    page.getByRole("heading", { name: "Access restricted" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Publisher sign in" }).click();
+  await expect(page).toHaveURL(/\/admin\/login\?returnTo=/);
+  await page.getByLabel("Institute email").fill("publisher@example.invalid");
+  await page.getByLabel("Admin secret").fill("synthetic");
+  await page.getByLabel("Password", { exact: true }).fill("synthetic-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/noticeboard\/publish$/);
+  await expect(
+    page.getByRole("heading", { name: "Publish a notice" }),
+  ).toBeVisible();
+});
+test("the local typeface really renders and phone reader controls stay accessible", async ({
+  page,
+}) => {
+  await fixture(page);
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto("/noticeboard");
+  const heading = page.getByRole("heading", { name: "Campus Bulletin" });
+  await expect(heading).toBeVisible();
+  const faces = await page.evaluate(async () => {
+    const fonts = await document.fonts.load(
+      '650 31px "IBM Plex Sans Variable"',
+      "Campus Bulletin",
+    );
+    return fonts.map((f) => ({ family: f.family, status: f.status }));
+  });
+  expect(
+    faces.some(
+      (f) => f.family.includes("IBM Plex Sans") && f.status === "loaded",
+    ),
+  ).toBe(true);
+  const session = await page.context().newCDPSession(page);
+  await session.send("DOM.enable");
+  await session.send("CSS.enable");
+  const tree = await session.send("DOM.getDocument");
+  const { nodeId } = await session.send("DOM.querySelector", {
+    nodeId: tree.root.nodeId,
+    selector: ".bulletin-mast h1",
+  });
+  const used = await session.send("CSS.getPlatformFontsForNode", { nodeId });
+  expect(
+    used.fonts.some(
+      (f) =>
+        f.isCustomFont && /Plex Sans/i.test(f.familyName) && f.glyphCount > 0,
+    ),
+  ).toBe(true);
+  for (const control of [
+    page.getByRole("button", { name: "Filters", exact: true }),
+    page.getByRole("button", { name: "Save " + notices[0].title, exact: true }),
+    page.getByRole("link", { name: "Archive", exact: true }),
+  ]) {
+    const box = await control.boundingBox();
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+  }
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
 });

@@ -26,7 +26,7 @@ export default function BoardFilters({
           <input
             id="board-search"
             type="search"
-            placeholder="Search notices"
+            placeholder="Search"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
           />

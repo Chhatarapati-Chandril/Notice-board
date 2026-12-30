@@ -13,6 +13,7 @@
     "test:integrated": "playwright test --config playwright.integrated.config.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/ibm-plex-sans": "6.0.1",
     "@reduxjs/toolkit": "^2.11.2",
     "@tailwindcss/vite": "^4.1.18",
     "axios": "^1.13.2",

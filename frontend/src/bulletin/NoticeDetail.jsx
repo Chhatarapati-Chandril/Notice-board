@@ -1,20 +1,36 @@
 import { useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import { FiX, FiArrowUpRight, FiPaperclip } from "react-icons/fi";
 import { AUDIENCES, formatDate, safeUrl } from "./model";
 
-export default function NoticeDetail({ item, state, onClose, onRetry }) {
+export default function NoticeDetail({
+  item,
+  state,
+  signIn,
+  onClose,
+  onRetry,
+}) {
   const dialog = useRef(null);
   useEffect(() => {
     const el = dialog.current;
     el.showModal();
     return () => el.close();
   }, []);
+  useEffect(() => {
+    if (state === "ready" && item?.title)
+      document.title = `${item.title} | IIIT Sonepat`;
+    else if (state === "unavailable")
+      document.title = "Notice unavailable | IIIT Sonepat";
+  }, [item, state]);
   return (
     <dialog
       ref={dialog}
       className="campus-dialog"
       aria-labelledby="notice-heading"
-      onCancel={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       onClick={(e) => {
         if (e.target === dialog.current) onClose();
       }}
@@ -35,10 +51,28 @@ export default function NoticeDetail({ item, state, onClose, onRetry }) {
           <h2 id="notice-heading" role="status">
             Opening notice…
           </h2>
+        ) : state === "unavailable" ? (
+          <>
+            <h2 id="notice-heading">Notice unavailable</h2>
+            <p>
+              This notice may have been removed or may not be available to your
+              account.
+            </p>
+            <div className="detail-actions">
+              <button className="campus-action" onClick={onClose}>
+                Return to the board
+              </button>
+              {signIn && (
+                <Link className="campus-action primary" to={signIn}>
+                  Campus sign in
+                </Link>
+              )}
+            </div>
+          </>
         ) : state === "error" ? (
           <>
             <h2 id="notice-heading">This notice couldn’t be opened.</h2>
-            <p>It may no longer be available to this account.</p>
+            <p>Check your connection and try again.</p>
             <button className="campus-action" onClick={onRetry}>
               Try again
             </button>

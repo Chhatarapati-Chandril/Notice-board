@@ -1,3 +1,4 @@
+import { hrefOf, isPublisherPath, withReturnTo } from "../bulletin/routes.js";
 import axios from "axios";
 import { logout, loginSuccess } from "./authslice";
 
@@ -32,6 +33,27 @@ api.interceptors.request.use((config) => {
   return config;
 }, Promise.reject);
 
+let redirectingToSignIn = false;
+function returnToSignIn() {
+  if (redirectingToSignIn) return;
+  const path = window.location.pathname;
+  const publisher = isPublisherPath(path);
+  const next = withReturnTo(
+    publisher ? "/admin/login" : "/login",
+    hrefOf(window.location),
+    { publisher },
+  );
+  const target = new URL(next, window.location.origin);
+  target.searchParams.set("expired", "1");
+  if (
+    window.location.pathname + window.location.search !==
+    target.pathname + target.search
+  ) {
+    redirectingToSignIn = true;
+    window.location.assign(target.pathname + target.search);
+  }
+}
+
 // =======================
 // RESPONSE INTERCEPTOR
 // =======================
@@ -61,7 +83,7 @@ api.interceptors.response.use(
     // 🚫 Don't retry refresh itself
     if (originalRequest.url.includes("/auth/refresh")) {
       reduxStore.dispatch(logout());
-      window.location.href = "/login";
+      returnToSignIn();
       return Promise.reject(error);
     }
 
@@ -74,7 +96,10 @@ api.interceptors.response.use(
 
         const { accessToken, role, userId } = res.data.data;
         const previous = reduxStore.getState().auth;
-        const userIdentifier = userId && previous.userId === userId && previous.role === role ? previous.userIdentifier : null;
+        const userIdentifier =
+          userId && previous.userId === userId && previous.role === role
+            ? previous.userIdentifier
+            : null;
 
         reduxStore.dispatch(
           loginSuccess({
@@ -89,7 +114,7 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch {
         reduxStore.dispatch(logout());
-        window.location.href = "/login";
+        returnToSignIn();
         return Promise.reject(error);
       }
     }

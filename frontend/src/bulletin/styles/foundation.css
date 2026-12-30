@@ -1,20 +1,27 @@
+/* A technical institute's information system: cool neutrals, one institutional blue,
+   a separate status palette, and one locally served, scalable typeface. */
 :root {
-  --campus-ink: #1c2942;
-  --campus-muted: #53606d;
-  --campus-paper: #fbfaf6;
+  --campus-ink: #14283d;
+  --campus-muted: #506176;
+  --campus-paper: #f3f6fa;
   --campus-panel: #fff;
-  --campus-rule: #cdd0cb;
-  --campus-soft: #f0f0e9;
-  --campus-rust: #9b3428;
-  --campus-accent: #213f57;
+  --campus-rule: #d4dce6;
+  --campus-border: #9baec1;
+  --campus-soft: #eaf1fa;
+  --campus-accent: #174d96;
+  --campus-accent-hover: #123c76;
+  --campus-danger: #a52335;
+  --campus-hero: #13365c;
+  --campus-hero-muted: #d3e4fa;
   --campus-focus: #1465a7;
-  --campus-serif: Georgia, "Times New Roman", serif;
   --campus-sans:
-    Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial,
-    sans-serif;
+    "IBM Plex Sans Variable", ui-sans-serif, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Arial, sans-serif;
   --campus-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   --campus-width: 1200px;
-  --campus-radius: 4px;
+  --campus-radius: 6px;
+  --campus-panel-radius: 8px;
+  --campus-shadow: 0 2px 6px #14283d08;
 }
 .campus {
   min-height: 100svh;
@@ -34,9 +41,10 @@
   margin-inline: auto;
 }
 .campus-header {
-  background: var(--campus-ink);
-  color: #fff;
-  border-top: 3px solid var(--campus-rust);
+  background: var(--campus-panel);
+  color: var(--campus-ink);
+  border-top: 4px solid var(--campus-accent);
+  border-bottom: 1px solid var(--campus-rule);
   font-family: var(--campus-sans);
   position: relative;
   z-index: 2;
@@ -52,8 +60,7 @@
 .notice-tools,
 .board-pagination,
 .board-pagination > div,
-.board-pagination label,
-.bulletin-audience a {
+.board-pagination label {
   display: flex;
   align-items: center;
 }
@@ -63,7 +70,7 @@
   justify-content: space-between;
 }
 .campus-header-inner {
-  min-height: 70px;
+  min-height: 74px;
   gap: 14px;
 }
 .campus-header nav,
@@ -72,63 +79,62 @@
 }
 .campus-brand img {
   object-fit: contain;
-  width: 40px;
-  height: 40px;
-  background: #fff;
-  border-radius: 2px;
-  padding: 3px;
+  width: 44px;
+  height: 44px;
+  padding: 1px;
 }
 .campus-brand span {
   display: grid;
   gap: 3px;
 }
 .campus-brand strong {
-  font-size: 17px;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
+  font-size: 20px;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  font-weight: 650;
 }
 .campus-brand small {
-  font-size: 11px;
-  line-height: 1.2;
-  letter-spacing: 0.04em;
-  color: #d3d9e2;
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--campus-muted);
 }
 .campus-action,
 .campus-icon {
   justify-content: center;
   gap: 8px;
   padding: 0 13px;
-  min-height: 42px;
-  border: 1px solid var(--campus-rule);
+  min-height: 44px;
+  border: 1px solid var(--campus-border);
   border-radius: var(--campus-radius);
-  font: 600 13px/1.2 var(--campus-sans);
+  font: 600 14px/1.2 var(--campus-sans);
   cursor: pointer;
   text-decoration: none;
   background: transparent;
   color: var(--campus-ink);
 }
 .campus-header .campus-action {
-  border-color: #637083;
-  color: #fff;
-}
-.campus-header .campus-action:hover {
-  background: #304059;
-}
-.campus-action.primary,
-.campus-submit {
-  background: var(--campus-ink);
-  color: white;
-}
-.campus-header .primary {
-  background: #fff;
+  border-color: var(--campus-border);
   color: var(--campus-ink);
 }
-.campus-header .primary:hover {
+.campus-header .campus-action:hover {
   background: var(--campus-soft);
 }
+.campus-action.primary,
+.campus-submit,
+.campus-header .campus-signin {
+  background: var(--campus-accent);
+  border-color: var(--campus-accent);
+  color: white;
+}
+.campus-action.primary:hover,
+.campus-submit:hover:not(:disabled),
+.campus-header .campus-signin:hover {
+  background: var(--campus-accent-hover);
+  border-color: var(--campus-accent-hover);
+}
 .campus-icon {
-  width: 40px;
-  min-height: 40px;
+  width: 44px;
+  min-height: 44px;
   padding: 0;
   border: 0;
 }
@@ -161,6 +167,7 @@
   color: var(--campus-ink);
   border: 1px solid var(--campus-rule);
   padding: 8px;
+  border-radius: var(--campus-radius);
   box-shadow: 0 12px 30px #16203016;
 }
 .campus-account-panel > * {
@@ -204,7 +211,4 @@
   :is(a, button, input, select, textarea, summary):focus-visible {
   outline: 3px solid var(--campus-focus);
   outline-offset: 3px;
-}
-.campus-header :is(a, button, summary):focus-visible {
-  outline-color: #acd4ff;
 }

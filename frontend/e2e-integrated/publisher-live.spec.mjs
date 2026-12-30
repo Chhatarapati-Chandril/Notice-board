@@ -73,22 +73,22 @@ test("publisher creates, edits audience and deletes; real student and professor 
     expect((await refreshed).status()).toBe(200);
     await page.getByRole("link", { name: "Return to bulletin" }).click();
     await expect(
-      page.getByRole("button", { name: title, exact: true }),
+      page.getByRole("link", { name: title, exact: true }),
     ).toBeVisible();
 
     await signIn(student, "STUDENT");
     await signIn(professor, "PROFESSOR");
     await expect(
-      student.getByRole("button", { name: title, exact: true }),
+      student.getByRole("link", { name: title, exact: true }),
     ).toBeVisible();
     await expect(
-      professor.getByRole("button", {
+      professor.getByRole("link", {
         name: "Professor-only review meeting",
         exact: true,
       }),
     ).toBeVisible();
     await expect(
-      professor.getByRole("button", { name: title, exact: true }),
+      professor.getByRole("link", { name: title, exact: true }),
     ).toHaveCount(0);
     await student.goto("/post-notice");
     await expect(
@@ -111,17 +111,17 @@ test("publisher creates, edits audience and deletes; real student and professor 
     ).toBeFocused();
     await professor.reload();
     await expect(
-      professor.getByRole("button", { name: revised, exact: true }),
+      professor.getByRole("link", { name: revised, exact: true }),
     ).toBeVisible();
     await student.getByRole("link", { name: "Read the bulletin" }).click();
     await expect(
-      student.getByRole("button", {
+      student.getByRole("link", {
         name: "Student-only course notice",
         exact: true,
       }),
     ).toBeVisible();
     await expect(
-      student.getByRole("button", { name: revised, exact: true }),
+      student.getByRole("link", { name: revised, exact: true }),
     ).toHaveCount(0);
     await page.getByRole("link", { name: "Return to bulletin" }).click();
     page.once("dialog", (d) => d.dismiss());
@@ -129,24 +129,24 @@ test("publisher creates, edits audience and deletes; real student and professor 
       .getByRole("button", { name: "Delete " + revised, exact: true })
       .click();
     await expect(
-      page.getByRole("button", { name: revised, exact: true }),
+      page.getByRole("link", { name: revised, exact: true }),
     ).toBeVisible();
     page.once("dialog", (d) => d.accept());
     await page
       .getByRole("button", { name: "Delete " + revised, exact: true })
       .click();
     await expect(
-      page.getByRole("button", { name: revised, exact: true }),
+      page.getByRole("link", { name: revised, exact: true }),
     ).toHaveCount(0);
     await professor.reload();
     await expect(
-      professor.getByRole("button", {
+      professor.getByRole("link", {
         name: "Professor-only review meeting",
         exact: true,
       }),
     ).toBeVisible();
     await expect(
-      professor.getByRole("button", { name: revised, exact: true }),
+      professor.getByRole("link", { name: revised, exact: true }),
     ).toHaveCount(0);
   } finally {
     await student.close();

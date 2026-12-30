@@ -1,9 +1,10 @@
 import { useCallback, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { FiPaperclip } from "react-icons/fi";
 import api from "../redux/api";
 import useResource from "../bulletin/useResource";
 import { AUDIENCES, safeUrl } from "../bulletin/model";
+import { safeReturnTo } from "../bulletin/routes";
 import PageFrame from "./PageFrame";
 import { Feedback, Field, Receipt, Section } from "./FormParts";
 import useSubmission from "./useSubmission";
@@ -19,7 +20,7 @@ import {
 
 const listing = "/noticeboard/notices";
 
-function EditorForm({ categories, notice }) {
+function EditorForm({ categories, notice, back }) {
   const editing = Boolean(notice);
   const [draft, setDraft] = useState(() => initialDraft(notice));
   const [files, setFiles] = useState([]);
@@ -61,7 +62,7 @@ function EditorForm({ categories, notice }) {
   };
   if (saved)
     return (
-      <Receipt title={editing ? "Changes saved" : "Notice published"}>
+      <Receipt title={editing ? "Changes saved" : "Notice published"} to={back}>
         <p>
           <strong>{draft.title.trim()}</strong>
           <br />
@@ -226,7 +227,7 @@ function EditorForm({ categories, notice }) {
               {busy ? "Saving…" : editing ? "Save changes" : "Publish notice"}
             </button>
             {!busy && (
-              <Link className="campus-action" to="/noticeboard">
+              <Link className="campus-action" to={back}>
                 Cancel
               </Link>
             )}
@@ -263,6 +264,10 @@ function EditorForm({ categories, notice }) {
 }
 
 export default function NoticeEditor({ id }) {
+  const location = useLocation();
+  const back = safeReturnTo(location.state?.fromBoard, {
+    collectionOnly: true,
+  });
   const load = useCallback(
     async (signal) => {
       const [categoryResult, noticeResult] = await Promise.all([
@@ -279,10 +284,11 @@ export default function NoticeEditor({ id }) {
     },
     [id],
   );
-  const { state, data, retry } = useResource(load);
+  const { state, data, status, retry } = useResource(load);
   return (
     <PageFrame
       area="Publishing desk"
+      back={back}
       title={id ? "Edit notice" : "Publish a notice"}
       description={
         id
@@ -291,17 +297,19 @@ export default function NoticeEditor({ id }) {
       }
     >
       {state === "ready" && data.categories.length ? (
-        <EditorForm key={id || "new"} {...data} />
+        <EditorForm key={id || "new"} {...data} back={back} />
       ) : (
         <section className="editorial-receipt" aria-label="Editor status">
           <p role={state === "loading" ? "status" : "alert"}>
             {state === "loading"
               ? "Opening the publishing desk…"
               : state === "error"
-                ? "We couldn’t load the publishing desk. Check your connection or return to the bulletin."
+                ? [403, 404].includes(status)
+                  ? "This notice is no longer available to this account."
+                  : "We couldn’t load the publishing desk. Check your connection or return to the bulletin."
                 : "No publication categories are available. A category is required before publishing."}
           </p>
-          {state !== "loading" && (
+          {state !== "loading" && ![403, 404].includes(status) && (
             <button className="campus-action" onClick={retry}>
               Try again
             </button>

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { returnFromSearch, withReturnTo } from "../bulletin/routes";
 import api from "../redux/api";
 import { forgotPassword, resetPassword } from "../redux/authapi";
 import PageFrame from "../editorial/PageFrame";
@@ -25,6 +27,8 @@ export default function ForgotPassword() {
   const heading = useRef(null),
     prior = useRef(0);
   const student = role === "STUDENT";
+  const { search } = useLocation();
+  const login = withReturnTo("/login", returnFromSearch(search));
   useEffect(() => {
     if (prior.current !== step) heading.current?.focus();
     prior.current = step;
@@ -82,11 +86,11 @@ export default function ForgotPassword() {
       area="Campus account"
       title="Recover access"
       description="Reset your student or professor password using your registered email."
-      back="/login"
+      back={login}
       backLabel="Back to sign in"
     >
       {step === 3 ? (
-        <Receipt title="Password reset" to="/login" action="Sign in">
+        <Receipt title="Password reset" to={login} action="Sign in">
           <p>Your new password is ready to use.</p>
         </Receipt>
       ) : (

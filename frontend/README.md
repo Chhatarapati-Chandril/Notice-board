@@ -1,16 +1,38 @@
-# React + Vite
+# Campus Bulletin frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React and Vite client for the student-built IIIT Sonepat notice board. React Router owns the page URLs; Redux Toolkit stores the current frontend account; the Express/PostgreSQL API enforces reader and publisher permissions. The public board works without an account, and the database remains the source of truth.
 
-Currently, two official plugins are available:
+## Local development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+From this directory with Node 24:
 
-## React Compiler
+```sh
+npm ci
+npm run dev
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+For a local API, set `VITE_API_URL` to your backend origin (without `/api/v1`) before building or starting Vite. Follow the [backend guide](../backend/README.md) to initialize a local database and backend configuration. Do not point browser tests at production. Production static hosting must rewrite unknown client routes to `index.html`.
 
-## Expanding the ESLint configuration
+## Route contract
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+See the [campus bulletin guide](../docs/campus-bulletin.md#stable-routes) for canonical reader, detail, publisher and account routes, old-link compatibility, appearance tokens and accessibility behavior. `src/bulletin/routes.js` builds route targets and validates sign-in return destinations. Authorization of notices and publishing is enforced on the API, not on the route guard alone.
+
+## Quality checks
+
+```sh
+npm run lint
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+`test:e2e` runs the real optimized client in Chromium with synthetic API fixtures. It covers navigation, filtering, unavailable states, accessibility, local font rendering, viewport widths and account/publisher interactions. Unexpected test skips fail the run.
+
+The integrated browser suite requires a **new, empty disposable PostgreSQL 17 database on localhost** named `noticeboard_browser` and dependencies installed in `../backend`. It refuses a remote or initialized database. Set `TEST_DATABASE_URL` to that disposable database's URL, then run:
+
+```sh
+npm run test:integrated
+```
+
+This suite starts real Express and Vite servers, seeds synthetic guest/student/professor/publisher records, and checks browser journeys through the API, including sharing direct notice URLs, permissions, archive/saved, publisher sign-in and publishing lifecycle. It does not send real emails or upload to external storage. Both browser suites and backend integration run in GitHub Actions on pull requests and designated branches.

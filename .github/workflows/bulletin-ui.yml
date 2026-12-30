@@ -43,7 +43,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Browser components, mobile, error recovery and accessibility
         run: npm run test:e2e
-      - name: Real guest browser flow against disposable PostgreSQL 17
+      - name: Real reader and publisher browser journeys against disposable PostgreSQL 17
         run: npm run test:integrated
       - name: Save browser diagnostics on failure
         if: failure()

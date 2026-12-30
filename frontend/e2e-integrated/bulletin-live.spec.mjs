@@ -5,7 +5,7 @@ test("a visitor opens the campus board, finds a real archived notice and saves i
 }) => {
   await page.goto("/noticeboard");
   await expect(
-    page.getByRole("button", {
+    page.getByRole("link", {
       name: "Visitor reading-room hours",
       exact: true,
     }),
@@ -19,7 +19,7 @@ test("a visitor opens the campus board, finds a real archived notice and saves i
     .click();
   await page.getByRole("link", { name: "Saved", exact: true }).click();
   await page.reload();
-  await page.getByRole("button", { name: title, exact: true }).click();
+  await page.getByRole("link", { name: title, exact: true }).click();
   const d = page.getByRole("dialog");
   await expect(d.getByRole("heading", { name: title })).toBeVisible();
   await expect(d).toContainText(

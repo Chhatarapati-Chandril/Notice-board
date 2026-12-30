@@ -7,11 +7,11 @@
 }
 .editorial-mast {
   padding-block: clamp(18px, 3vw, 36px) 24px;
-  border-bottom: 2px solid var(--campus-ink);
+  border-bottom: 1px solid var(--campus-rule);
 }
 .editorial-mast h1 {
-  font: normal clamp(42px, 5.5vw, 74px)/1.05 var(--campus-serif);
-  letter-spacing: -0.055em;
+  font: 650 clamp(34px, 4vw, 48px)/1.12 var(--campus-sans);
+  letter-spacing: -0.035em;
   margin: 10px 0;
 }
 .editorial-mast > p:last-child,
@@ -25,8 +25,8 @@
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(180px, 0.83fr);
   align-items: start;
-  gap: clamp(28px, 6vw, 94px);
-  margin-top: clamp(24px, 4vw, 46px);
+  gap: clamp(22px, 4vw, 44px);
+  margin-top: clamp(20px, 3vw, 32px);
 }
 .editorial-form {
   min-width: 0;
@@ -34,8 +34,8 @@
 .editorial-form h2,
 .editorial-summary h2,
 .editorial-receipt h2 {
-  font: normal clamp(24px, 2.6vw, 36px)/1.14 var(--campus-serif);
-  letter-spacing: -0.035em;
+  font: 650 clamp(21px, 2.4vw, 27px)/1.2 var(--campus-sans);
+  letter-spacing: -0.025em;
   margin: 0 0 16px;
 }
 .editorial-fields {
@@ -109,8 +109,10 @@
   width: auto;
 }
 .editorial-summary {
-  padding-block: 18px;
-  border-block: 1px solid var(--campus-rule);
+  padding: 20px;
+  background: var(--campus-panel);
+  border: 1px solid var(--campus-rule);
+  border-radius: var(--campus-panel-radius);
   min-width: 0;
 }
 .editorial-summary h2 {
@@ -162,7 +164,7 @@
   padding-top: 12px;
 }
 .account-layout > aside h2 {
-  font: normal 24px/1.2 var(--campus-serif);
+  font: 650 24px/1.2 var(--campus-sans);
   letter-spacing: -0.025em;
 }
 .account-layout > aside p {
@@ -184,7 +186,7 @@
   font: normal 11px var(--campus-mono);
 }
 .account-steps [aria-current="step"] {
-  color: var(--campus-rust);
+  color: var(--campus-accent);
   font-weight: 650;
 }
 @media (max-width: 720px) {
@@ -194,7 +196,7 @@
     gap: 22px;
   }
   .editorial-summary {
-    padding: 15px 0;
+    padding: 15px;
   }
   .account-layout > aside {
     border: 0;

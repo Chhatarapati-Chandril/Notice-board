@@ -42,6 +42,7 @@ export async function fixture(page, { fail = false } = {}) {
       const row = [...notices, archived].find(
         (n) => n.id === +url.pathname.split("/").pop(),
       );
+      if (!row) return json(route, null, 404);
       return json(route, {
         ...row,
         content:

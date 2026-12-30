@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useDispatch } from "react-redux";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FiArrowRight, FiEye, FiEyeOff } from "react-icons/fi";
 import CampusShell from "./CampusShell";
-import CampusDrawing from "./CampusDrawing";
 import api from "../redux/api";
 import { studentLogin, professorLogin } from "../redux/authapi";
 import { loginSuccess } from "../redux/authslice";
+import { returnFromSearch, withReturnTo } from "./routes";
 export default function CampusLogin({ administrator = false }) {
   const [role, setRole] = useState("STUDENT"),
     [identifier, setIdentifier] = useState(""),
@@ -17,6 +17,9 @@ export default function CampusLogin({ administrator = false }) {
     [busy, setBusy] = useState(false);
   const dispatch = useDispatch(),
     navigate = useNavigate();
+  const { search } = useLocation();
+  const returnTo = returnFromSearch(search, { publisher: administrator });
+  const expired = new URLSearchParams(search).get("expired") === "1";
   const student = !administrator && role === "STUDENT";
   const submit = async (e) => {
     e.preventDefault();
@@ -39,10 +42,10 @@ export default function CampusLogin({ administrator = false }) {
           role: administrator ? "ADMIN" : role,
           token: response.data.data.accessToken,
           userIdentifier: trimmed,
-          userId:response.data.data.userId,
+          userId: response.data.data.userId,
         }),
       );
-      navigate("/noticeboard", { replace: true });
+      navigate(returnTo, { replace: true });
     } catch (e) {
       setError(
         e.response?.data?.message ||
@@ -54,14 +57,12 @@ export default function CampusLogin({ administrator = false }) {
   };
   return (
     <CampusShell>
-      <main id="main" className="campus-wrap campus-login">
+      <main id="main" tabIndex="-1" className="campus-wrap campus-login">
         <section className="campus-login-intro">
           <p className="campus-kicker">
             <span className="press-rule" /> Campus communications
           </p>
-          <h1>
-            Campus access<span>.</span>
-          </h1>
+          <h1>Campus access</h1>
           <p>
             {administrator
               ? "Sign in to publish and manage notices for the campus community."
@@ -70,12 +71,16 @@ export default function CampusLogin({ administrator = false }) {
           <Link className="campus-text-action" to="/noticeboard">
             Read the public bulletin <FiArrowRight aria-hidden="true" />
           </Link>
-          <CampusDrawing />
         </section>
         <section className="campus-form" aria-labelledby="sign-in-title">
           <h2 id="sign-in-title">
             {administrator ? "Publisher sign in" : "Campus sign in"}
           </h2>
+          {expired && (
+            <p className="campus-session-message" role="status">
+              Your session ended. Sign in again to continue where you left off.
+            </p>
+          )}
           <form onSubmit={submit}>
             {!administrator && (
               <fieldset>
@@ -155,10 +160,16 @@ export default function CampusLogin({ administrator = false }) {
           </form>
           {!administrator && (
             <div className="campus-login-links">
-              <Link className="campus-text-action" to="/forgot-password">
+              <Link
+                className="campus-text-action"
+                to={withReturnTo("/forgot-password", returnTo)}
+              >
                 Forgot password?
               </Link>
-              <Link className="campus-text-action" to="/admin/login">
+              <Link
+                className="campus-text-action"
+                to={withReturnTo("/admin/login", returnTo, { publisher: true })}
+              >
                 Publisher access
               </Link>
             </div>
