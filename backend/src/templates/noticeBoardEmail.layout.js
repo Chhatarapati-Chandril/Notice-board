@@ -4,10 +4,10 @@ import { resolveNoticeBoardBranding, noticeBoardTextFooter } from "./noticeBoard
 // Outlook and other email clients may remove style blocks and remote fonts.
 const palette = Object.freeze({
   navy: "#173858",
-  text: "#404040",
-  muted: "#545454",
-  line: "#d4dce3",
-  background: "#edf0f3",
+  text: "#292929",
+  muted: "#595959",
+  line: "#d8d8d8",
+  background: "#f7f7f7",
   paper: "#ffffff",
 });
 
@@ -21,7 +21,7 @@ export const escapeEmailHtml = (value) =>
   })[character]);
 
 export const emailParagraph = (html) =>
-  `<p style="margin:0 0 20px;font-size:16px;line-height:1.65;color:${palette.text};">${html}</p>`;
+  `<p style="margin:0 0 14px;font-size:15px;line-height:1.55;color:${palette.text};">${html}</p>`;
 
 // Shared letterhead and footer for this student-built campus service. Do not use
 // institute seals or an official sender identity without institutional approval.
@@ -37,28 +37,28 @@ export const noticeBoardEmailLayout = ({ heading, preheader, content, branding =
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${escapeEmailHtml(preheader)}</div>
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:${palette.background};">
     <tr>
-      <td align="center" style="padding:24px 12px;">
-        <!--[if mso]><table role="presentation" width="640" cellspacing="0" cellpadding="0" border="0"><tr><td><![endif]-->
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:640px;background-color:${palette.paper};border-top:4px solid ${palette.navy};">
+      <td align="center" style="padding:16px 10px;">
+        <!--[if mso]><table role="presentation" width="720" cellspacing="0" cellpadding="0" border="0"><tr><td><![endif]-->
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:720px;background-color:${palette.paper};">
           <tr>
-            <td style="padding:26px 28px 0;">
+            <td style="padding:20px 24px 0;">
               ${branding.institutional
-                ? `<img src="${escapeEmailHtml(branding.letterheadUrl)}" alt="${escapeEmailHtml(branding.instituteName)}" width="584" style="display:block;width:100%;max-width:584px;height:auto;margin:0 auto 18px;"><p style="margin:0 0 16px;text-align:center;color:${palette.text};font-size:14px;">${escapeEmailHtml(branding.serviceName)}</p>`
+                ? `<img src="${escapeEmailHtml(branding.letterheadUrl)}" alt="${escapeEmailHtml(branding.instituteName)}" width="672" style="display:block;width:100%;max-width:672px;height:auto;margin:0 auto 12px;"><p style="margin:0 0 14px;text-align:center;color:${palette.text};font-size:14px;font-weight:bold;">${escapeEmailHtml(branding.serviceName)}</p>`
                 : `<p style="margin:0 0 6px;font-size:13px;line-height:1.4;letter-spacing:1.1px;font-weight:bold;color:${palette.navy};">NOTICE BOARD</p><p style="margin:0 0 18px;font-size:14px;line-height:1.5;color:${palette.muted};">For the campus community at<br><strong style="color:${palette.text};font-weight:normal;">${escapeEmailHtml(branding.instituteName)}</strong></p>`}
               <div style="height:1px;background-color:${palette.line};font-size:1px;line-height:1px;">&nbsp;</div>
             </td>
           </tr>
           <tr>
-            <td style="padding:28px 28px 14px;">
-              <h1 style="margin:0 0 24px;font-family:Arial,Helvetica,sans-serif;font-weight:normal;font-size:24px;line-height:1.35;color:${palette.text};">${escapeEmailHtml(heading)}</h1>
+            <td style="padding:20px 28px 8px;">
+              <h1 style="margin:0 0 18px;font-family:Arial,Helvetica,sans-serif;font-weight:bold;font-size:19px;line-height:1.4;color:${palette.text};">${escapeEmailHtml(heading)}</h1>
               ${content}
             </td>
           </tr>
           <tr>
-            <td style="padding:0 28px 24px;">
+            <td style="padding:0 28px 20px;">
               <div style="height:1px;background-color:${palette.line};font-size:1px;line-height:1px;">&nbsp;</div>
-              <p style="margin:18px 0 4px;font-size:13px;line-height:1.55;color:${palette.muted};">${escapeEmailHtml(noticeBoardTextFooter(branding)[0])}</p>
-              ${branding.institutional ? "" : `<p style="margin:0;font-size:13px;line-height:1.55;color:${palette.muted};">Independent student-built pilot; not an official institute communication.</p>`}
+              <p style="margin:12px 0 4px;font-size:12px;line-height:1.5;color:${palette.muted};">${escapeEmailHtml(noticeBoardTextFooter(branding)[0])}</p>
+              ${branding.institutional ? "" : `<p style="margin:0;font-size:12px;line-height:1.5;color:${palette.muted};">Independent student-built pilot; not an official institute communication.</p>`}
             </td>
           </tr>
         </table>
@@ -70,14 +70,14 @@ export const noticeBoardEmailLayout = ({ heading, preheader, content, branding =
 </html>`;
 
 export const emailAction = ({ label, url }) =>
-  emailParagraph(`<a href="${escapeEmailHtml(url)}" style="display:inline-block;background-color:${palette.navy};color:#ffffff;text-decoration:none;padding:12px 18px;font-weight:bold;border-radius:3px;">${escapeEmailHtml(label)}</a><br><span style="font-size:13px;color:${palette.muted};overflow-wrap:anywhere;">${escapeEmailHtml(url)}</span>`);
+  emailParagraph(`<strong style="font-weight:normal;">${escapeEmailHtml(label)}:</strong><br><a href="${escapeEmailHtml(url)}" style="color:${palette.navy};text-decoration:underline;overflow-wrap:anywhere;word-break:break-word;">${escapeEmailHtml(url)}</a>`);
 
 export const emailVerificationCode = (otp) => `
-  <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin:0 0 20px;background-color:#f3f6f8;border:1px solid ${palette.line};">
+  <table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" style="margin:0 0 14px;background-color:#f7f7f7;border-left:3px solid ${palette.navy};">
     <tr>
-      <td align="center" style="padding:20px 8px;">
-        <p style="margin:0 0 9px;font-size:12px;line-height:1.5;color:${palette.muted};font-weight:bold;letter-spacing:0.7px;">VERIFICATION CODE</p>
-        <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:30px;font-weight:bold;line-height:1.35;letter-spacing:5px;color:${palette.navy};white-space:nowrap;">${escapeEmailHtml(otp)}</p>
+      <td align="left" style="padding:12px 16px;">
+        <p style="margin:0 0 5px;font-size:12px;line-height:1.5;color:${palette.muted};font-weight:normal;">VERIFICATION CODE</p>
+        <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:23px;font-weight:bold;line-height:1.35;letter-spacing:4px;color:${palette.navy};white-space:nowrap;">${escapeEmailHtml(otp)}</p>
       </td>
     </tr>
   </table>`;

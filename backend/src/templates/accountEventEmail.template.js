@@ -6,15 +6,15 @@ import { resolveNoticeBoardBranding, noticeBoardTextIdentity, noticeBoardTextFoo
 const events = Object.freeze({
   invitation: {
     title: "Account invitation",
-    lines: ["You have been invited to access the Notice Board.", "Your campus account will provide access to notices relevant to your programme, batch or assigned campus role.", "Please follow the account activation instructions provided when your account is enabled."],
+    lines: ["You have been invited to access the Notice Board.", "Your account will give you access to notices relevant to your programme, batch or campus role.", "Account activation instructions will be provided when your account is enabled."],
   },
   activated: {
     title: "Account activated",
-    lines: ["Your Notice Board account has been activated.", "You can now sign in to view notices and updates available to your campus account.", "If you need assistance accessing your account, please contact the Notice Board Team."],
+    lines: ["Your Notice Board account has been activated.", "You may now sign in with your registered credentials to access notices and updates.", "For assistance, please contact the Notice Board Team."],
   },
   passwordChanged: {
     title: "Password changed",
-    lines: ["Your Notice Board password has been changed successfully.", "You can now sign in using your updated password.", "If you did not make this change, contact the Notice Board Team for account assistance before signing in."],
+    lines: ["Your Notice Board password has been changed successfully.", "You may now sign in using your updated password.", "If you did not make this change, contact the Notice Board Team for account assistance before signing in."],
   },
 });
 
