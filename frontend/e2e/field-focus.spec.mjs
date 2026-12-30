@@ -135,3 +135,40 @@ test("publisher fields retain keyboard focus, text selection and forced-colors v
   await page.keyboard.press("Tab");
   await expect(page.locator(":focus-visible")).toBeVisible();
 });
+
+test("password visibility controls remain transparent to pointer input and accessible by keyboard", async ({
+  page,
+}) => {
+  await fixture(page);
+  for (const path of ["/login", "/admin/login"]) {
+    await page.goto(path);
+    const password = page.getByLabel("Password", { exact: true });
+    const toggle = page.locator(".campus-pass > .campus-icon");
+    await expect(toggle).toHaveAccessibleName("Show password");
+    const background = () => toggle.evaluate((el) => getComputedStyle(el).backgroundColor);
+    await expect(password).toHaveAttribute("type", "password");
+    await toggle.hover();
+    expect(await background()).toBe("rgba(0, 0, 0, 0)");
+    const size = await toggle.boundingBox();
+    expect(size.width).toBeGreaterThanOrEqual(44);
+    expect(size.height).toBeGreaterThanOrEqual(44);
+    await page.mouse.down();
+    expect(await background()).toBe("rgba(0, 0, 0, 0)");
+    await page.mouse.up();
+    await expect(password).toHaveAttribute("type", "text");
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(toggle).toHaveAccessibleName("Hide password");
+    expect(await background()).toBe("rgba(0, 0, 0, 0)");
+    await password.click();
+    await page.keyboard.press("Tab");
+    await expect(toggle).toBeFocused();
+    expect(await toggle.evaluate((el) => ({
+      visible: el.matches(":focus-visible"),
+      outline: getComputedStyle(el).outlineStyle,
+      width: getComputedStyle(el).outlineWidth,
+    }))).toEqual({ visible: true, outline: "solid", width: "3px" });
+    await page.keyboard.press("Space");
+    await expect(password).toHaveAttribute("type", "password");
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  }
+});
