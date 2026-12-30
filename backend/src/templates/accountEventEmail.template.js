@@ -1,5 +1,5 @@
-import { emailParagraph, escapeEmailHtml, noticeBoardEmailLayout } from "./noticeBoardEmail.layout.js";
-import { resolveNoticeBoardBranding, noticeBoardTextIdentity, noticeBoardTextFooter } from "./noticeBoardEmail.branding.js";
+import { emailAction, emailParagraph, escapeEmailHtml, noticeBoardEmailLayout } from "./noticeBoardEmail.layout.js";
+import { resolveNoticeBoardBranding, noticeBoardTextIdentity, noticeBoardTextFooter, noticeBoardAction } from "./noticeBoardEmail.branding.js";
 
 // Pure presentation templates. Account provisioning, invitation issuance and
 // notification delivery must be connected to their reviewed service workflows.
@@ -14,20 +14,22 @@ const events = Object.freeze({
   },
   passwordChanged: {
     title: "Password changed",
-    lines: ["Your Notice Board password has been changed successfully.", "You can now sign in using your updated password.", "If you did not make this change, contact the Notice Board Team for account assistance."],
+    lines: ["Your Notice Board password has been changed successfully.", "You can now sign in using your updated password.", "If you did not make this change, contact the Notice Board Team for account assistance before signing in."],
   },
 });
 
 export const accountEventEmail = (kind, { recipientName = "Notice Board user", branding = resolveNoticeBoardBranding() } = {}) => {
   if (!Object.hasOwn(events, kind)) throw new Error("Unsupported Notice Board account event.");
   const { title, lines } = events[kind];
+  const action = noticeBoardAction(branding, kind);
+  const team = `${branding.serviceName} Team`;
   const greeting = `Dear ${recipientName},`;
   return {
-    subject: `Notice Board | ${title}`,
-    text: [...noticeBoardTextIdentity(branding), "", title, "", greeting, ...lines, "", "Regards,", "Notice Board Team", "", ...noticeBoardTextFooter(branding)].join("\n"),
+    subject: `${branding.serviceName} | ${title}`,
+    text: [...noticeBoardTextIdentity(branding), "", title, "", greeting, ...lines, ...(action ? ["", `${action.label}: ${action.url}`] : []), "", "Regards,", team, "", ...noticeBoardTextFooter(branding)].join("\n"),
     html: noticeBoardEmailLayout({
       heading: title, preheader: lines[0], branding,
-      content: [emailParagraph(escapeEmailHtml(greeting)), ...lines.map((line) => emailParagraph(escapeEmailHtml(line))), emailParagraph("Regards,<br>Notice Board Team")].join("\n"),
+      content: [emailParagraph(escapeEmailHtml(greeting)), ...lines.map((line) => emailParagraph(escapeEmailHtml(line))), ...(action ? [emailAction(action)] : []), emailParagraph(`Regards,<br>${escapeEmailHtml(team)}`)].join("\n"),
     }),
   };
 };

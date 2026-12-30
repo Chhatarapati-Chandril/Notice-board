@@ -9,12 +9,16 @@ const authorizedConfig = {
   EMAIL_FROM: "notice-board@institution.example.invalid",
   NOTICE_BOARD_APPROVED_SENDER: "notice-board@institution.example.invalid",
   NOTICE_BOARD_LETTERHEAD_URL: "https://institution.example.invalid/letterhead.png",
+  NOTICE_BOARD_PUBLIC_URL: "https://iiitsonepat-notices.vercel.app",
 };
 test("institutional branding requires explicit matching sender and HTTPS artwork", () => {
   assert.equal(resolveNoticeBoardBranding({}).institutional, false);
   assert.throws(() => resolveNoticeBoardBranding({ ...authorizedConfig, NOTICE_BOARD_APPROVED_SENDER: "" }));
   assert.throws(() => resolveNoticeBoardBranding({ ...authorizedConfig, NOTICE_BOARD_LETTERHEAD_URL: "http://institution.example.invalid/letterhead.png" }));
   assert.equal(resolveNoticeBoardBranding(authorizedConfig).institutional, true);
+  for (const unsafeOrigin of ["", "http://example.invalid", "https://user:pass@example.invalid", "https://example.invalid/?token=x", "https://example.invalid/#x", "https://example.invalid/path"]) {
+    assert.throws(() => resolveNoticeBoardBranding({ ...authorizedConfig, NOTICE_BOARD_PUBLIC_URL: unsafeOrigin }));
+  }
 });
 
 test("approved institutional layout and all account-event samples use shared letterhead and text fallback", () => {
@@ -26,16 +30,49 @@ test("approved institutional layout and all account-event samples use shared let
     assert.match(email.html, /alt="Indian Institute of Information Technology, Sonepat"/);
     assert.match(email.text, /Indian Institute of Information Technology, Sonepat/);
     assert.match(email.html, /Dear Synthetic Test User,/);
+    assert.match(email.subject, /^IIIT Sonepat Notice Board \|/);
+    assert.match(email.html, /This is an automated message from IIIT Sonepat Notice Board/);
+    assert.doesNotMatch(email.html, /transactional email/i);
+    assert.doesNotMatch(email.text, /transactional email/i);
     assert.doesNotMatch(email.html, /student-built|pre-launch/i);
     assert.doesNotMatch(email.text, /student-built|pre-launch/i);
   }
   assert.match(examples[0].text, /10 minutes/);
   assert.match(examples[0].html, /000000/);
+  assert.doesNotMatch(examples[0].html, /href=/);
+  for (const [email, route] of [[examples[1], "/noticeboard"], [examples[2], "/login"], [examples[3], "/login"]]) {
+    const href = "https://iiitsonepat-notices.vercel.app" + route;
+    assert.ok(email.html.includes('href="' + href + '"'));
+    assert.ok(email.text.includes(href));
+    assert.equal((email.html.match(/href=/g) || []).length, 1);
+  }
 });
 
 test("the current pilot mode retains accurate identity and user-provided names are escaped", () => {
   const email = accountEventEmail("activated", { branding: resolveNoticeBoardBranding({}), recipientName: "Test < User" });
   assert.match(email.html, /Dear Test &lt; User,/);
   assert.match(email.html, /Independent student-built pilot/);
+  assert.doesNotMatch(email.html, /href=/);
   assert.throws(() => accountEventEmail("invalid"));
+});
+
+test("institutional sender name reflects the approved service and transport receives no real mail", async (t) => {
+  const previous = Object.fromEntries(Object.keys(authorizedConfig).map(key => [key, process.env[key]]));
+  t.after(() => {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  Object.assign(process.env, authorizedConfig);
+  const { default: Brevo } = await import("@getbrevo/brevo");
+  const { sendEmail } = await import("../src/utils/mailer.js");
+  const transport = t.mock.method(Brevo.TransactionalEmailsApi.prototype, "sendTransacEmail", async () => ({ body: { messageId: "synthetic-brand-test" } }));
+  const email = accountEventEmail("activated", { recipientName: "Synthetic Test User" });
+  await sendEmail({ ...email, to: "synthetic@example.invalid" });
+  assert.equal(transport.mock.calls.length, 1);
+  const payload = transport.mock.calls[0].arguments[0];
+  assert.deepEqual(payload.sender, { name: "IIIT Sonepat Notice Board", email: authorizedConfig.EMAIL_FROM });
+  assert.equal(payload.htmlContent, email.html);
+  assert.equal(payload.textContent, email.text);
 });
