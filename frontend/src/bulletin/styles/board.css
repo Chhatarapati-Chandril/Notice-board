@@ -188,6 +188,12 @@
 .notice-search-field > svg {
   width: 15px;
 }
+.board-date-feedback {
+  color: var(--campus-danger);
+  margin: 6px 0 0;
+  font: 400 13px/1.5 var(--campus-sans);
+  overflow-wrap: anywhere;
+}
 .board-filter-status {
   font-size: 13px;
   line-height: 1.5;
