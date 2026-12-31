@@ -28,11 +28,20 @@ export const ROLES = {
   PROFESSOR: "Professor",
   ADMIN: "Administrator",
 };
+export const NOTICE_TIME_ZONE = "Asia/Kolkata";
+const NOTICE_TIME_OFFSET = "+05:30";
+const FIRST_NOTICE_DAY = "2014-01-01";
+const calendarFormat = new Intl.DateTimeFormat("en-GB", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  timeZone: NOTICE_TIME_ZONE,
+});
 const dateOptions = {
   day: "numeric",
   month: "short",
   year: "numeric",
-  timeZone: "Asia/Kolkata",
+  timeZone: NOTICE_TIME_ZONE,
 };
 const dateFormat = new Intl.DateTimeFormat("en-GB", dateOptions);
 export const formatDate = (value) =>
@@ -68,15 +77,33 @@ export function readSaved(key, storage) {
     return [];
   }
 }
+/** All notice filter dates follow the institute's calendar, not the device's. */
+export function getNoticeDateBounds(now = new Date()) {
+  const parts = Object.fromEntries(
+    calendarFormat.formatToParts(now).map(({ type, value }) => [type, value]),
+  );
+  return { min: FIRST_NOTICE_DAY, max: `${parts.year}-${parts.month}-${parts.day}` };
+}
+
+export function millisecondsUntilNoticeDayChanges(now = new Date()) {
+  const { max } = getNoticeDateBounds(now);
+  const midnight = Date.parse(max + "T00:00:00" + NOTICE_TIME_OFFSET);
+  return Math.max(1, midnight + 24 * 60 * 60 * 1000 - now.getTime());
+}
+
 function validCalendarDay(value) {
-  if (!/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) return false;
+  if (typeof value !== "string" || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) return false;
   const instant = new Date(value + "T00:00:00Z");
   return (
     Number.isFinite(instant.getTime()) &&
     instant.toISOString().slice(0, 10) === value
   );
 }
-export function parseFilters(params, pathTab) {
+export function isNoticeFilterDate(value, bounds = getNoticeDateBounds()) {
+  return validCalendarDay(value) && value >= bounds.min && value <= bounds.max;
+}
+
+export function parseFilters(params, pathTab, bounds = getNoticeDateBounds()) {
   const tab = pathTab ?? params.get("tab");
   const size = Number(params.get("limit"));
   const category = params.get("category") || "";
@@ -89,7 +116,7 @@ export function parseFilters(params, pathTab) {
       /^[1-9]\d*$/.test(category) && Number(category) <= 2147483647
         ? category
         : "",
-    date: validCalendarDay(date) ? date : "",
+    date: isNoticeFilterDate(date, bounds) ? date : "",
     limit: PAGE_SIZES.includes(size) ? size : PAGE_SIZES[0],
     page:
       Number.isSafeInteger(page) && page > 0 && page <= 2147483647 ? page : 1,
@@ -97,8 +124,15 @@ export function parseFilters(params, pathTab) {
 }
 export function setFilters(current, changes) {
   const next = new URLSearchParams(current);
+  const bounds = getNoticeDateBounds();
+  if (next.has("date") && !isNoticeFilterDate(next.get("date"), bounds)) {
+    next.delete("date");
+  }
   if (!Object.hasOwn(changes, "page")) next.delete("page");
   for (const [key, value] of Object.entries(changes)) {
+    if (key === "date" && value !== "" && !isNoticeFilterDate(value, bounds)) {
+      continue;
+    }
     if (
       value === "" ||
       (key === "tab" && value === "recent") ||
@@ -119,8 +153,8 @@ export async function loadListing(api, query, ids, signal) {
     ...(search.trim() && { search: search.trim() }),
     ...(category && { categoryId: category }),
     ...(date && {
-      from: date + "T00:00:00+05:30",
-      to: date + "T23:59:59.999999+05:30",
+      from: date + "T00:00:00" + NOTICE_TIME_OFFSET,
+      to: date + "T23:59:59.999999" + NOTICE_TIME_OFFSET,
     }),
   };
   const fetch = async (p) =>

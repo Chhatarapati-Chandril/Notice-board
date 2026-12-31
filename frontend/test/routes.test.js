@@ -77,8 +77,8 @@ test("record IDs and query values cannot become malformed backend parameters", (
   assert.equal(bad.page, 1);
   assert.equal(bad.tab, "old");
   assert.equal(
-    parseFilters(new URLSearchParams("date=2028-02-29")).date,
-    "2028-02-29",
+    parseFilters(new URLSearchParams("date=2024-02-29")).date,
+    "2024-02-29",
   );
 });
 test("auth return stays within real same-origin role-appropriate routes", () => {
