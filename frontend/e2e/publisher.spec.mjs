@@ -219,6 +219,7 @@ test("publisher password change validates confirmation and adopts the rotated ac
 }) => {
   await publisher(page);
   let sent;
+  await page.route("**/api/v1/auth/admin/mfa/status", (r) => successful(r,{enrolled:false,enrollmentEnabled:false}));
   await page.route("**/api/v1/auth/admin/change-password", (r) => {
     sent = r.request().postDataJSON();
     return successful(r, { accessToken: "rotated-fixture-token" });

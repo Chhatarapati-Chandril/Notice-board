@@ -5,8 +5,9 @@ export const saveRefreshToken = async ({
   userType,
   token,
   expiresAt,
+  db = pool,
 }) => {
-  await pool.query(
+  await db.query(
     `INSERT INTO refresh_tokens (user_id, user_type, token, expires_at)
         VALUES ($1, $2, $3, $4)`,
     [userId, userType, token, expiresAt],

@@ -65,18 +65,38 @@ api.interceptors.response.use(
     }
 
     const originalRequest = error.config;
+    const endpoint = new URL(originalRequest.url, window.location.origin).pathname.replace(/^\/api\/v1/, "");
 
     // 🟢 PUBLIC AUTH ROUTES (do NOT auto-logout / redirect)
     const publicAuthRoutes = [
       "/auth/student/login",
       "/auth/professor/login",
       "/auth/admin/login",
+      "/auth/admin/mfa/verify",
+      "/auth/admin/mfa/recover",
+      "/auth/admin/mfa/recover/confirm",
       "/auth/logout",
       "/auth/forgot-password",
       "/auth/reset-password",
     ];
 
-    if (publicAuthRoutes.some((route) => originalRequest.url.includes(route))) {
+    if (publicAuthRoutes.includes(endpoint)) {
+      return Promise.reject(error);
+    }
+
+    // Authenticated security mutations require explicit re-entry after expiry.
+    // Never replay password/TOTP/recovery-code mutations after refresh.
+    const noReplayAdminMutations = [
+      "/auth/admin/mfa/enroll",
+      "/auth/admin/mfa/enroll/confirm",
+      "/auth/admin/mfa/recovery-codes",
+      "/auth/admin/change-password",
+    ];
+    if (noReplayAdminMutations.includes(endpoint)) {
+      if (error.response.status === 401 && error.response.data?.code === "SESSION_EXPIRED") {
+        reduxStore.dispatch(logout());
+        returnToSignIn();
+      }
       return Promise.reject(error);
     }
 

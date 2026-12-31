@@ -4,6 +4,7 @@ import bcrypt from "bcrypt";
 
 export const staffFixture = Object.freeze({
   admin: "browser.publisher@iiitsonepat.ac.in",
+  mfaAdmin: "mfa.browser.publisher@iiitsonepat.ac.in",
   professor: "browser.faculty@iiitsonepat.ac.in",
   student: "00009942",
   password: "synthetic-browser-password",
@@ -23,6 +24,7 @@ export async function seedPublisherAccounts(pool) {
     staffFixture.admin,
     hash,
   ]);
+  await pool.query("INSERT INTO admins(email,password_hash) VALUES($1,$2)", [staffFixture.mfaAdmin,hash]);
   await pool.query(
     "INSERT INTO students(roll_no,password_hash) VALUES($1,$2)",
     [staffFixture.student, hash],

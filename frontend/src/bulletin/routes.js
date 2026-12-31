@@ -84,7 +84,7 @@ export function canonicalCollection(pathname, search) {
 }
 function normalizePublisherPath(path) {
   if (path === "/post-notice" || path === PUBLISH_PATH) return PUBLISH_PATH;
-  if (path === "/admin/change-password") return path;
+  if (["/admin/change-password","/admin/security"].includes(path)) return path;
   const match =
     /^\/noticeboard\/(?:edit\/([^/]+)|notices\/([^/]+)\/edit)$/.exec(path);
   const id = validNoticeId(match?.[1] ?? match?.[2]);
@@ -153,7 +153,7 @@ export function pageTitle(pathname) {
       ? "Edit notice"
       : path.includes("password")
         ? "Change password"
-        : "Publish a notice";
+        : path === "/admin/security" ? "Authenticator security" : "Publish a notice";
   return (
     {
       "/login": "Campus sign in",

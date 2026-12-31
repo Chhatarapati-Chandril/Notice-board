@@ -14,6 +14,7 @@ import normalizeRollNo from "../validators/rollno.rule.js";
 import normalizeEmail from "../validators/email.rule.js";
 
 import { issueTokens } from "../services/auth.service.js";
+import { rotateAdminRefresh } from "../services/adminMfa.service.js";
 import {
   resetPasswordService,
   sendPasswordResetOtp,
@@ -162,6 +163,14 @@ export const refreshAccessToken = asyncHandler(async (req, res) => {
     );
   } catch {
     throw new ApiError(401, "Invalid or expired refresh token");
+  }
+
+  // Administrator sessions require current account state and factor policy.
+  if (decoded.role === "ADMIN") {
+    const { accessToken, refreshToken, userId, role } = await rotateAdminRefresh(decoded, incomingRefreshToken);
+    res.cookie("accessToken", accessToken, cookieOptions);
+    res.cookie("refreshToken", refreshToken, cookieOptions);
+    return res.status(200).json(new ApiResponse({accessToken,userId,role}, "Access token refreshed successfully"));
   }
 
   // 2. Check token exists in DB (not revoked)

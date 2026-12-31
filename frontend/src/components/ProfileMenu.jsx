@@ -36,9 +36,10 @@ export default function ProfileMenu() {
       <div className="campus-account-panel">
         {userIdentifier && <small>{userIdentifier}</small>}
         {role === "ADMIN" && (
-          <Link to="/admin/change-password" onClick={close}>
-            Change password
-          </Link>
+          <>
+            <Link to="/admin/change-password" onClick={close}>Change password</Link>
+            <Link to="/admin/security" onClick={close}>Authenticator security</Link>
+          </>
         )}
         {error && <p role="alert">{error}</p>}
         <button

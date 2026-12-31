@@ -1,9 +1,13 @@
+import { randomUUID } from "node:crypto";
 import { generateAccessToken, generateRefreshToken } from "../utils/token.js";
 import { saveRefreshToken } from "../models/refreshToken.model.js";
 import ApiError from "../utils/ApiError.js";
 
-export const issueTokens = async ({ userId, role }) => {
-  const payload = { userId, role };
+export const issueTokens = async ({ userId, role, adminSession, db }) => {
+  if (role === "ADMIN" && (!Number.isInteger(adminSession?.adminVersion) || !["legacy","totp"].includes(adminSession.adminMethod) || !db)) {
+    throw new ApiError(500, "Administrator session policy unavailable");
+  }
+  const payload = { userId, role, ...(role === "ADMIN" ? {...adminSession, jti:randomUUID()} : {}) };
 
   const accessToken = generateAccessToken(payload);
   const refreshToken = generateRefreshToken(payload);
@@ -23,6 +27,7 @@ export const issueTokens = async ({ userId, role }) => {
     userType: role,
     token: refreshToken,
     expiresAt,
+    db,
   });
 
   return { accessToken, refreshToken };
