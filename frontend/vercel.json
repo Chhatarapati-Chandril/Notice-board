@@ -28,6 +28,7 @@
       "source": "/api/:path*",
       "destination": "https://notice-board-anlc.onrender.com/api/:path*"
     },
+    { "source": "/institute-masthead-review.png", "destination": "/assets/institute-header.png" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

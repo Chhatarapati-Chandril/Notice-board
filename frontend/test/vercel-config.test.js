@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { Buffer } from "node:buffer";
 
 const config = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
 
@@ -42,4 +43,14 @@ test("frontend responses retain conservative browser security defaults", () => {
   assert.equal(headers.get("x-content-type-options"), "nosniff");
   assert.equal(headers.get("referrer-policy"), "strict-origin-when-cross-origin");
   assert.equal(headers.get("permissions-policy"), "camera=(), microphone=(), geolocation=()");
+});
+
+test("the old email header URL rewrites to one canonical PNG before the SPA fallback", () => {
+  const legacy = config.rewrites.findIndex((route) => route.source === "/institute-masthead-review.png");
+  const spa = config.rewrites.findIndex((route) => route.destination === "/index.html");
+  assert.ok(legacy >= 0 && legacy < spa);
+  assert.equal(config.rewrites[legacy].destination, "/assets/institute-header.png");
+  const image = readFileSync(new URL("../public/assets/institute-header.png", import.meta.url));
+  assert.deepEqual(image.subarray(0, 8), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  assert.equal(existsSync(new URL("../public/institute-masthead-review.png", import.meta.url)), false);
 });
