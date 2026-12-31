@@ -81,9 +81,10 @@ test("expired security mutation signs in again without replaying or refreshing i
   await page.getByLabel("Current password").fill("synthetic-password");
   await page.getByLabel("Authenticator code").fill("000000");
   await page.getByRole("button",{name:"Replace recovery codes"}).click();
-  await expect(page).toHaveURL(/\/admin\/login\?/);
-  expect(new URL(page.url()).searchParams.get("returnTo")).toBe("/admin/security");
-  expect(new URL(page.url()).searchParams.get("expired")).toBe("1");
+  await expect(page).toHaveURL(url => url.pathname === "/admin/login"
+    && url.searchParams.get("returnTo") === "/admin/security"
+    && url.searchParams.get("expired") === "1");
+  await expect(page.getByRole("status").filter({hasText:"Your session ended. Sign in again to continue where you left off."})).toBeVisible();
   expect(mutations).toBe(1);expect(refreshes).toBe(0);
   expect(await page.evaluate(()=>localStorage.getItem("auth"))).toBeNull();
 });
@@ -173,4 +174,37 @@ test("interrupted regeneration advises explicit fresh replacement rather than re
   await page.getByRole("button",{name:"Return to authenticator security"}).click();
   await expect(page.getByRole("heading",{name:"Authenticator enabled"})).toBeVisible();
   expect(requests).toBe(1);
+});
+
+
+test("expired publisher password mutation keeps its canonical sign-in return without replay",async({page})=>{
+  await fixture(page);
+  await page.addInitScript(()=>{if(!sessionStorage.getItem("seeded")){localStorage.setItem("auth",JSON.stringify({role:"ADMIN",token:"synthetic-session"}));sessionStorage.setItem("seeded","yes");}});
+  await page.route("**/api/v1/auth/admin/mfa/status",route=>route.fulfill({status:200,json:{data:{enrolled:true,enrollmentEnabled:true}}}));
+  let mutations=0,refreshes=0;
+  await page.route("**/api/v1/auth/refresh",route=>{refreshes++;return route.fulfill({status:401,json:{}});});
+  await page.route("**/api/v1/auth/admin/change-password",route=>{mutations++;return route.fulfill({status:401,json:{code:"SESSION_EXPIRED",message:"Session ended."}});});
+  await page.goto("/admin/change-password");
+  await page.getByLabel("Current password",{exact:true}).fill("synthetic-password");
+  await page.getByLabel("Authenticator code").fill("000000");
+  await page.getByLabel("New password",{exact:true}).fill("synthetic-new-password");
+  await page.getByLabel("Confirm new password",{exact:true}).fill("synthetic-new-password");
+  await page.getByRole("button",{name:"Change password",exact:true}).click();
+  await expect(page).toHaveURL(url=>url.pathname==="/admin/login"&&url.searchParams.get("returnTo")==="/admin/change-password"&&url.searchParams.get("expired")==="1");
+  await expect(page.getByRole("status").filter({hasText:"Your session ended. Sign in again to continue where you left off."})).toBeVisible();
+  expect(mutations).toBe(1);expect(refreshes).toBe(0);
+  expect(await page.evaluate(()=>localStorage.getItem("auth"))).toBeNull();
+});
+
+test("failed ordinary status refresh preserves publisher re-entry and ends the local session",async({page})=>{
+  await fixture(page);
+  await page.addInitScript(()=>{if(!sessionStorage.getItem("seeded")){localStorage.setItem("auth",JSON.stringify({role:"ADMIN",token:"synthetic-session"}));sessionStorage.setItem("seeded","yes");}});
+  let reads=0,refreshes=0;
+  await page.route("**/api/v1/auth/admin/mfa/status",route=>{reads++;return route.fulfill({status:401,json:{code:"SESSION_EXPIRED"}});});
+  await page.route("**/api/v1/auth/refresh",route=>{refreshes++;return route.fulfill({status:401,json:{code:"SESSION_EXPIRED"}});});
+  await page.goto("/admin/security");
+  await expect(page).toHaveURL(url=>url.pathname==="/admin/login"&&url.searchParams.get("returnTo")==="/admin/security"&&url.searchParams.get("expired")==="1");
+  await expect(page.getByRole("status").filter({hasText:"Your session ended. Sign in again to continue where you left off."})).toBeVisible();
+  expect(reads).toBe(1);expect(refreshes).toBe(1);
+  expect(await page.evaluate(()=>localStorage.getItem("auth"))).toBeNull();
 });
