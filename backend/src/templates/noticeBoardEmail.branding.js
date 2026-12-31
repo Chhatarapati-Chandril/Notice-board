@@ -1,11 +1,28 @@
-// Institutional presentation is explicit and fail-closed. The approved sender
-// and the approved, HTTPS letterhead asset must be configured for launch.
+// Institution-controlled sender identity remains explicit and fail-closed.
+// Approved artwork can be displayed separately without asserting that identity.
 const instituteName = "Indian Institute of Information Technology, Sonepat";
 const institutionalServiceName = "IIIT Sonepat Notice Board";
 const pilotServiceName = "Notice Board";
+const approvedPortalOrigin = "https://iiitsonepat-notices.vercel.app";
+const approvedMastheadPath = "/institute-masthead-review.png";
+const approvedMastheadAlt = "भारतीय सूचना प्रौद्योगिकी संस्थान सोनीपत — Indian Institute of Information Technology Sonepat. An Institute of National Importance.";
 const normalize = (value) => String(value ?? "").trim().toLowerCase();
 
 export const resolveNoticeBoardBranding = (env = process.env) => {
+  if (env.NOTICE_BOARD_BRANDING === "approved-masthead") {
+    if (String(env.NOTICE_BOARD_PUBLIC_URL ?? "").replace(/\/$/, "") !== approvedPortalOrigin) {
+      throw new Error("Approved Notice Board masthead requires the verified portal origin.");
+    }
+    return {
+      instituteName,
+      serviceName: pilotServiceName,
+      institutional: false,
+      approvedMasthead: true,
+      publicOrigin: approvedPortalOrigin,
+      letterheadUrl: new URL(approvedMastheadPath, approvedPortalOrigin).href,
+      letterheadAlt: approvedMastheadAlt,
+    };
+  }
   if (env.NOTICE_BOARD_BRANDING !== "institutional") {
     return { instituteName, serviceName: pilotServiceName, institutional: false };
   }
@@ -37,7 +54,9 @@ export const noticeBoardTextIdentity = (branding) => [
 export const noticeBoardTextFooter = (branding) => [
   branding.institutional
     ? `This is an automated message from ${branding.serviceName}.`
-    : "This automated message was sent by the independently operated Notice Board service.",
+    : branding.approvedMasthead
+      ? "This automated message was sent by the Notice Board service via its external email provider."
+      : "This automated message was sent by the independently operated Notice Board service.",
 ];
 
 // Links are constructed only from explicitly configured institutional origin

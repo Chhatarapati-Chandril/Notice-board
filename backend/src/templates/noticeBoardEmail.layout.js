@@ -42,8 +42,8 @@ export const noticeBoardEmailLayout = ({ heading, preheader, content, branding =
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:720px;background-color:${palette.paper};">
           <tr>
             <td style="padding:20px 24px 0;">
-              ${branding.institutional
-                ? `<img src="${escapeEmailHtml(branding.letterheadUrl)}" alt="${escapeEmailHtml(branding.instituteName)}" width="672" style="display:block;width:100%;max-width:672px;height:auto;margin:0 auto 12px;"><p style="margin:0 0 14px;text-align:center;color:${palette.text};font-size:14px;font-weight:bold;">${escapeEmailHtml(branding.serviceName)}</p>`
+              ${branding.letterheadUrl
+                ? `<img src="${escapeEmailHtml(branding.letterheadUrl)}" alt="${escapeEmailHtml(branding.letterheadAlt ?? branding.instituteName)}" width="672" style="display:block;width:100%;max-width:672px;height:auto;margin:0 auto 12px;"><p style="margin:0 0 14px;text-align:center;color:${palette.text};font-size:14px;font-weight:bold;">${escapeEmailHtml(branding.serviceName)}</p>`
                 : `<p style="margin:0 0 8px;font-size:19px;line-height:1.3;font-weight:normal;color:${palette.navy};">${escapeEmailHtml(branding.serviceName)}</p><p style="margin:0 0 18px;font-size:13px;line-height:1.5;color:${palette.muted};">For the campus community at<br><strong style="color:${palette.text};font-size:16px;font-weight:normal;">${escapeEmailHtml(branding.instituteName)}</strong></p>`}
               <div style="height:1px;background-color:${palette.line};font-size:1px;line-height:1px;">&nbsp;</div>
             </td>

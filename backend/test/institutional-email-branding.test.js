@@ -79,3 +79,58 @@ test("institutional sender name reflects the approved service and transport rece
   assert.equal(payload.htmlContent, email.html);
   assert.equal(payload.textContent, email.text);
 });
+
+const artworkConfig = {
+  NOTICE_BOARD_BRANDING: "approved-masthead",
+  NOTICE_BOARD_PUBLIC_URL: "https://iiitsonepat-notices.vercel.app",
+  EMAIL_FROM: "external@example.invalid",
+};
+
+test("approved masthead uses only the established campus portal asset, not institutional sender identity", () => {
+  const branding = resolveNoticeBoardBranding(artworkConfig);
+  assert.equal(branding.institutional, false);
+  assert.equal(branding.serviceName, "Notice Board");
+  assert.equal(branding.letterheadUrl, "https://iiitsonepat-notices.vercel.app/institute-masthead-review.png");
+  assert.equal(resolveNoticeBoardBranding({ ...artworkConfig, NOTICE_BOARD_PUBLIC_URL: artworkConfig.NOTICE_BOARD_PUBLIC_URL + "/" }).letterheadUrl, branding.letterheadUrl);
+  for (const unsafeOrigin of ["", "http://iiitsonepat-notices.vercel.app", "https://example.invalid", "https://iiitsonepat-notices.vercel.app/path", "https://iiitsonepat-notices.vercel.app/?token=x", "https://iiitsonepat-notices.vercel.app/#x", "https://user:pass@iiitsonepat-notices.vercel.app"]) {
+    assert.throws(() => resolveNoticeBoardBranding({ ...artworkConfig, NOTICE_BOARD_PUBLIC_URL: unsafeOrigin }));
+  }
+});
+
+test("approved masthead renders bilingual artwork and transparent sender attribution in existing email types", () => {
+  const branding = resolveNoticeBoardBranding(artworkConfig);
+  const options = { branding, recipientName: "Synthetic < User" };
+  const examples = [passwordResetOtpEmail("000000", options), ...["invitation", "activated", "passwordChanged"].map(kind => accountEventEmail(kind, options))];
+  for (const email of examples) {
+    assert.match(email.html, /src="https:\/\/iiitsonepat-notices\.vercel\.app\/institute-masthead-review\.png"/);
+    assert.ok(email.html.includes(branding.letterheadAlt));
+    assert.match(email.html, /width:100%;max-width:672px;height:auto/);
+    assert.match(email.html, /Dear Synthetic &lt; User,/);
+    assert.match(email.subject, /^Notice Board \|/);
+    for (const body of [email.html, email.text]) {
+      assert.match(body, /sent by the Notice Board service via its external email provider/);
+    }
+    assert.doesNotMatch(email.html, /href=/);
+  }
+  assert.match(examples[0].text, /10 minutes/);
+  assert.match(examples[0].text, /Do not share this code/);
+  assert.match(examples[0].html, /000000/);
+});
+
+test("approved masthead does not change sender email/name or send real mail", async (t) => {
+  const previous = Object.fromEntries(Object.keys(artworkConfig).map(key => [key, process.env[key]]));
+  t.after(() => {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  Object.assign(process.env, artworkConfig);
+  const { default: Brevo } = await import("@getbrevo/brevo");
+  const { sendEmail } = await import("../src/utils/mailer.js");
+  const transport = t.mock.method(Brevo.TransactionalEmailsApi.prototype, "sendTransacEmail", async () => ({ body: { messageId: "synthetic-artwork-test" } }));
+  const email = accountEventEmail("activated", { recipientName: "Synthetic Test User" });
+  await sendEmail({ ...email, to: "synthetic@example.invalid" });
+  assert.equal(transport.mock.calls.length, 1);
+  assert.deepEqual(transport.mock.calls[0].arguments[0].sender, { name: "Notice Board", email: artworkConfig.EMAIL_FROM });
+});
