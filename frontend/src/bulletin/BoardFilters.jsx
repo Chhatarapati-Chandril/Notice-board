@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { FiSearch, FiArrowRight, FiSliders } from "react-icons/fi";
+import NoticeDateFilter from "./NoticeDateFilter";
 export default function BoardFilters({
   query,
   categories,
@@ -69,15 +70,10 @@ export default function BoardFilters({
             ))}
           </select>
         </div>
-        <div>
-          <label htmlFor="board-date">Published on</label>
-          <input
-            id="board-date"
-            type="date"
-            value={query.date}
-            onChange={(e) => update({ date: e.target.value })}
-          />
-        </div>
+        <NoticeDateFilter
+          value={query.date}
+          onChange={(date) => update({ date })}
+        />
       </div>
       {categoryState === "error" && (
         <div className="board-filter-status" role="status">
