@@ -32,7 +32,7 @@ export function CampusHeader() {
           aria-label={`${instituteName} ${portalName} home`}
         >
           <img
-            src="/institute-masthead-review.png"
+            src="/assets/institute-header.png"
             alt="भारतीय सूचना प्रौद्योगिकी संस्थान सोनीपत — Indian Institute of Information Technology Sonepat. An Institute of National Importance."
             width="1832"
             height="220"

@@ -4,7 +4,7 @@ const instituteName = "Indian Institute of Information Technology, Sonepat";
 const institutionalServiceName = "IIIT Sonepat Notice Board";
 const pilotServiceName = "Notice Board";
 const approvedPortalOrigin = "https://iiitsonepat-notices.vercel.app";
-const approvedMastheadPath = "/institute-masthead-review.png";
+const approvedMastheadPath = "/assets/institute-header.png";
 const approvedMastheadAlt = "भारतीय सूचना प्रौद्योगिकी संस्थान सोनीपत — Indian Institute of Information Technology Sonepat. An Institute of National Importance.";
 const normalize = (value) => String(value ?? "").trim().toLowerCase();
 
