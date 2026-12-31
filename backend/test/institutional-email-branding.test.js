@@ -90,7 +90,7 @@ test("approved masthead uses only the established campus portal asset, not insti
   const branding = resolveNoticeBoardBranding(artworkConfig);
   assert.equal(branding.institutional, false);
   assert.equal(branding.serviceName, "Notice Board");
-  assert.equal(branding.letterheadUrl, "https://iiitsonepat-notices.vercel.app/institute-masthead-review.png");
+  assert.equal(branding.letterheadUrl, "https://iiitsonepat-notices.vercel.app/assets/institute-header.png");
   assert.equal(resolveNoticeBoardBranding({ ...artworkConfig, NOTICE_BOARD_PUBLIC_URL: artworkConfig.NOTICE_BOARD_PUBLIC_URL + "/" }).letterheadUrl, branding.letterheadUrl);
   for (const unsafeOrigin of ["", "http://iiitsonepat-notices.vercel.app", "https://example.invalid", "https://iiitsonepat-notices.vercel.app/path", "https://iiitsonepat-notices.vercel.app/?token=x", "https://iiitsonepat-notices.vercel.app/#x", "https://user:pass@iiitsonepat-notices.vercel.app"]) {
     assert.throws(() => resolveNoticeBoardBranding({ ...artworkConfig, NOTICE_BOARD_PUBLIC_URL: unsafeOrigin }));
@@ -102,7 +102,7 @@ test("approved masthead renders bilingual artwork and transparent sender attribu
   const options = { branding, recipientName: "Synthetic < User" };
   const examples = [passwordResetOtpEmail("000000", options), ...["invitation", "activated", "passwordChanged"].map(kind => accountEventEmail(kind, options))];
   for (const email of examples) {
-    assert.match(email.html, /src="https:\/\/iiitsonepat-notices\.vercel\.app\/institute-masthead-review\.png"/);
+    assert.match(email.html, /src="https:\/\/iiitsonepat-notices\.vercel\.app\/assets\/institute-header\.png"/);
     assert.ok(email.html.includes(branding.letterheadAlt));
     assert.match(email.html, /width:100%;max-width:672px;height:auto/);
     assert.match(email.html, /Dear Synthetic &lt; User,/);
