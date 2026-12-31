@@ -18,6 +18,20 @@ frontend remains available for rollback continuity.
 - Local/Render deployments may continue using their existing environment
   configuration.
 
+### Institute header compatibility
+
+The canonical artwork URL is `/assets/institute-header.png`. The exact legacy
+`/institute-masthead-review.png` URL uses a same-origin rewrite before the SPA
+fallback, preserving the image response for already-sent emails without a
+duplicate source file. Vite dev and preview mirror that alias.
+
+For the coordinated frontend/backend rollout, verify both image URLs return
+the same PNG on the protected frontend preview, then promote the frontend
+before any backend email starts using the canonical URL. After canonical
+emails have been sent, retain a frontend release supporting both URLs for
+rollback. Keep the old URL compatibility rule; it is not used for new email
+or website rendering.
+
 ## Repeatable verification
 
 Run in `frontend/`:
