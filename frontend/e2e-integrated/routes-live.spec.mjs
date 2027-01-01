@@ -27,7 +27,7 @@ test("a direct restricted record respects real database audience; campus sign-in
     ).toBeVisible();
     await student
       .getByRole("main")
-      .getByRole("link", { name: "Notice board", exact: true })
+      .getByRole("link", { name: "Notice board Read the latest academic, examination and campus notices.", exact: true })
       .click();
     const title = "Student-only course notice";
     const record = student.getByRole("link", { name: title, exact: true });

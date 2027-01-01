@@ -9,7 +9,7 @@ test("a visitor opens the campus board, finds a real archived notice and saves i
   ).toBeVisible();
   await page
     .getByRole("main")
-    .getByRole("link", { name: "Notice board", exact: true })
+    .getByRole("link", { name: "Notice board Read the latest academic, examination and campus notices.", exact: true })
     .click();
   await expect(
     page.getByRole("link", {
