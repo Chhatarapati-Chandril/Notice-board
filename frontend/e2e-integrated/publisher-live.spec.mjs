@@ -24,9 +24,9 @@ async function signIn(page, role) {
   expect(new URL(page.url()).pathname).toBe("/");
   const main = page.getByRole("main");
   await expect(
-    main.getByRole("link", { name: "Publish a notice", exact: true }),
+    main.getByRole("link", { name: "Publish a notice Create a notice and choose the readers who can see it.", exact: true }),
   ).toHaveCount(role === "ADMIN" ? 1 : 0);
-  await main.getByRole("link", { name: "Notice board", exact: true }).click();
+  await main.getByRole("link", { name: "Notice board Read the latest academic, examination and campus notices.", exact: true }).click();
   await expect(page).toHaveURL(/\/noticeboard$/);
 }
 

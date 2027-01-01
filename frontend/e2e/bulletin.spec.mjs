@@ -12,7 +12,7 @@ test("public entrance renders real controls and keyboard-accessible detail and a
   ).toBeVisible();
   await page
     .getByRole("main")
-    .getByRole("link", { name: "Notice board", exact: true })
+    .getByRole("link", { name: "Notice board Read the latest academic, examination and campus notices.", exact: true })
     .click();
   await expect(
     page.getByRole("heading", { name: "Current notices" }),
@@ -661,12 +661,12 @@ test("the portal is a real navigable directory, restores history and preserves l
   await expect(page).toHaveURL(/\/$/);
   const main = page.getByRole("main");
   const routes = [
-    ["Notice board", "/noticeboard", "Current notices"],
-    ["Notice archive", "/noticeboard/archive", "Notice archive"],
-    ["Saved notices", "/noticeboard/saved", "Saved notices"],
-    ["Campus sign in", "/login", "Campus sign in"],
-    ["Account recovery", "/forgot-password", "Recover access"],
-    ["Publisher access", "/admin/login", "Publisher sign in"],
+    ["Notice board Read the latest academic, examination and campus notices.", "/noticeboard", "Current notices"],
+    ["Notice archive Find notices published more than 30 days ago.", "/noticeboard/archive", "Notice archive"],
+    ["Saved notices Return to notices bookmarked on this browser.", "/noticeboard/saved", "Saved notices"],
+    ["Campus sign in Use a student or professor account to read notices for your role.", "/login", "Campus sign in"],
+    ["Account recovery Reset a student or professor password.", "/forgot-password", "Recover access"],
+    ["Publisher access Sign in to publish or manage notices as an administrator.", "/admin/login", "Publisher sign in"],
   ];
   await expect(main.getByRole("link")).toHaveCount(routes.length);
   for (const [name, path, title] of routes) {
@@ -686,7 +686,7 @@ test("the portal is a real navigable directory, restores history and preserves l
       page.getByRole("heading", { name: "Campus portal", exact: true }),
     ).toBeVisible();
   }
-  await main.getByRole("link", { name: "Notice board", exact: true }).click();
+  await main.getByRole("link", { name: "Notice board Read the latest academic, examination and campus notices.", exact: true }).click();
   await page.goBack();
   await page.goForward();
   await expect(
@@ -737,22 +737,22 @@ for (const role of ["STUDENT", "PROFESSOR", "ADMIN"]) {
       main.getByRole("heading", { name: "Campus portal", exact: true }),
     ).toBeVisible();
     await expect(
-      main.getByRole("link", { name: "Notice board", exact: true }),
+      main.getByRole("link", { name: "Notice board Read the latest academic, examination and campus notices.", exact: true }),
     ).toBeVisible();
     await expect(
-      main.getByRole("link", { name: "Campus sign in", exact: true }),
+      main.getByRole("link", { name: "Campus sign in Use a student or professor account to read notices for your role.", exact: true }),
     ).toHaveCount(0);
     await expect(
-      main.getByRole("link", { name: "Publisher access", exact: true }),
+      main.getByRole("link", { name: "Publisher access Sign in to publish or manage notices as an administrator.", exact: true }),
     ).toHaveCount(0);
     await expect(
-      main.getByRole("link", { name: "Publish a notice", exact: true }),
+      main.getByRole("link", { name: "Publish a notice Create a notice and choose the readers who can see it.", exact: true }),
     ).toHaveCount(role === "ADMIN" ? 1 : 0);
     await expect(
-      main.getByRole("link", { name: "Change password", exact: true }),
+      main.getByRole("link", { name: "Change password Manage your publisher password.", exact: true }),
     ).toHaveCount(role === "ADMIN" ? 1 : 0);
     await expect(
-      main.getByRole("link", { name: "Account recovery", exact: true }),
+      main.getByRole("link", { name: "Account recovery Reset a student or professor password.", exact: true }),
     ).toHaveCount(role === "ADMIN" ? 0 : 1);
   });
 }

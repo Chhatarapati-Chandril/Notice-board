@@ -59,24 +59,14 @@ function Directory({ title, id, entries }) {
     <section className="portal-section" aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
       <ul className="portal-directory">
-        {entries.map(({ title: label, to, description }, index) => (
+        {entries.map(({ title: label, to, description }) => (
           <li key={to}>
-            <Link
-              to={to}
-              className="portal-destination"
-              aria-label={label}
-              aria-describedby={id + "-description-" + index}
-            >
+            <Link to={to} className="portal-destination">
               <span className="portal-link-title">
                 {label}
                 <FiArrowRight aria-hidden="true" />
               </span>
-              <span
-                id={id + "-description-" + index}
-                className="portal-description"
-              >
-                {description}
-              </span>
+              <span className="portal-description">{description}</span>
             </Link>
           </li>
         ))}
