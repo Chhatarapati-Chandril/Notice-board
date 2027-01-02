@@ -1,22 +1,21 @@
 import jwt from "jsonwebtoken";
 import ApiError from "../utils/ApiError.js";
+import asyncHandler from "../utils/asyncHandler.js";
+import { assertAdminSession } from "../services/adminMfa.service.js";
 
-export const requireAuth = (req, _res, next) => {
-  const token = req.cookies?.accessToken;
-  if (!token) {
-    throw new ApiError(401, "Authentication required");
-  }
-
-  try {
-    const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
-
-    req.user = {
-      id: decoded.userId,
-      role: decoded.role,
-    };
-
-    next();
-  } catch {
-    throw new ApiError(401, "Invalid or expired access token");
-  }
-};
+function sessionExpired(message) {
+  const error = new ApiError(401,message);
+  error.code = "SESSION_EXPIRED";
+  return error;
+}
+export const requireAuth=asyncHandler(async(req,_res,next)=>{
+  const token=req.cookies?.accessToken;
+  if(!token) throw sessionExpired("Authentication required");
+  let decoded;
+  try { decoded=jwt.verify(token,process.env.ACCESS_TOKEN_SECRET); }
+  catch { throw sessionExpired("Invalid or expired access token"); }
+  if(decoded.role==="ADMIN") await assertAdminSession(decoded);
+  req.user={id:decoded.userId,role:decoded.role,
+    ...(decoded.role==="ADMIN"?{adminVersion:decoded.adminVersion,adminMethod:decoded.adminMethod}:{})};
+  next();
+});

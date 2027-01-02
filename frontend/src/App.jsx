@@ -15,6 +15,7 @@ import CampusHome from "./pages/CampusHome";
 import PostNotice from "./pages/PostNotice";
 import Unauthorized from "./pages/Unauthorized";
 import AdminChangePassword from "./pages/AdminChangePassword";
+import AdminMfaSettings from "./pages/AdminMfaSettings";
 import UpdateNotice from "./pages/UpdateNotice";
 import NotFound from "./pages/NotFound";
 import {
@@ -133,6 +134,7 @@ export default function App() {
             </AdminOnly>
           }
         />
+        <Route path="/admin/security" element={<AdminMfaSettings />} />
         <Route path="/unauthorized" element={<Unauthorized />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

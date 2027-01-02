@@ -1,4 +1,5 @@
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import { requireAuth } from "../middlewares/auth.middleware.js";
 import { requireRole } from "../middlewares/role.middleware.js";
 import {
@@ -20,6 +21,8 @@ import {
 import {
   adminLogin,
   changeAdminPassword,
+  adminMfaVerify, getAdminMfaStatus, beginAdminMfaEnrollment, finishAdminMfaEnrollment,
+  beginAdminMfaReplacement, finishAdminMfaReplacement, regenerateRecoveryCodes,
 } from "../controllers/adminAuth.controller.js";
 import { ROLES } from "../constants.js";
 
@@ -27,6 +30,16 @@ const router = Router();
 
 // ADMIN
 router.route("/admin/login").post(adminLoginLimit, adminLogin);
+const mfaLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-8", legacyHeaders: false });
+const adminOnly = [requireAuth, requireRole(ROLES.ADMIN)];
+router.post("/admin/mfa/verify", mfaLimit, adminMfaVerify);
+router.get("/admin/mfa/status", ...adminOnly, getAdminMfaStatus);
+router.post("/admin/mfa/enroll", ...adminOnly, mfaLimit, beginAdminMfaEnrollment);
+router.post("/admin/mfa/enroll/confirm", ...adminOnly, mfaLimit, finishAdminMfaEnrollment);
+router.post("/admin/mfa/recovery-codes", ...adminOnly, mfaLimit, regenerateRecoveryCodes);
+router.post("/admin/mfa/recover", mfaLimit, beginAdminMfaReplacement);
+router.post("/admin/mfa/recover/confirm", mfaLimit, finishAdminMfaReplacement);
+
 router
   .route("/admin/change-password")
   .patch(

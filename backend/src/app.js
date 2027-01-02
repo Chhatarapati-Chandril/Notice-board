@@ -11,6 +11,7 @@ import { noCache } from "./middlewares/security/cacheControl.middleware.js";
 import { safeRedirectGuard } from "./middlewares/security/redirect.middleware.js";
 import { JSON_LIMIT } from "./constants.js";
 import cookieParser from "cookie-parser";
+import { runAdminMfaRetentionIfDue } from "./services/adminMfaRetentionRuntime.js";
 
 const app = express();
 
@@ -44,6 +45,19 @@ app.use(safeRedirectGuard);
 
 // Process-only liveness: do not wake the database for routine uptime probes.
 app.get("/health", (_req, res) => res.status(200).json({ status: "ok" }));
+// A completed ordinary bulletin read is another legitimate wake/catch-up
+// opportunity. Process-only health probes and failed requests are excluded;
+// the shared runner deduplicates and backs off, and never holds the response.
+app.use("/api/v1/noticeboard", (req, res, next) => {
+  if (process.env.NODE_ENV !== "test" && req.method === "GET") {
+    res.once("finish", () => {
+      if (res.statusCode >= 200 && res.statusCode < 300)
+        void runAdminMfaRetentionIfDue();
+    });
+  }
+  next();
+});
+
 
 // routes import
 import authRoutes from "./routes/auth.routes.js";

@@ -1,6 +1,6 @@
 import { hrefOf, isPublisherPath, withReturnTo } from "../bulletin/routes.js";
 import axios from "axios";
-import { logout, loginSuccess } from "./authslice";
+import { clearStoredAuth, logout, loginSuccess } from "./authslice";
 
 let reduxStore;
 
@@ -45,12 +45,23 @@ function returnToSignIn() {
   );
   const target = new URL(next, window.location.origin);
   target.searchParams.set("expired", "1");
-  if (
-    window.location.pathname + window.location.search !==
-    target.pathname + target.search
-  ) {
-    redirectingToSignIn = true;
-    window.location.assign(target.pathname + target.search);
+  const destination = target.pathname + target.search;
+  if (window.location.pathname + window.location.search === destination) {
+    reduxStore.dispatch(logout());
+    return;
+  }
+
+  // The interceptor owns this hard navigation. Dispatching logout first
+  // lets a React route guard compete for the URL and lose the expiry
+  // marker/return destination. Clear persisted auth before navigation;
+  // the replacement page initializes Redux without a session.
+  redirectingToSignIn = true;
+  clearStoredAuth();
+  try {
+    window.location.replace(destination);
+  } catch {
+    redirectingToSignIn = false;
+    reduxStore.dispatch(logout());
   }
 }
 
@@ -65,24 +76,42 @@ api.interceptors.response.use(
     }
 
     const originalRequest = error.config;
+    const endpoint = new URL(originalRequest.url, window.location.origin).pathname.replace(/^\/api\/v1/, "");
 
     // 🟢 PUBLIC AUTH ROUTES (do NOT auto-logout / redirect)
     const publicAuthRoutes = [
       "/auth/student/login",
       "/auth/professor/login",
       "/auth/admin/login",
+      "/auth/admin/mfa/verify",
+      "/auth/admin/mfa/recover",
+      "/auth/admin/mfa/recover/confirm",
       "/auth/logout",
       "/auth/forgot-password",
       "/auth/reset-password",
     ];
 
-    if (publicAuthRoutes.some((route) => originalRequest.url.includes(route))) {
+    if (publicAuthRoutes.includes(endpoint)) {
+      return Promise.reject(error);
+    }
+
+    // Authenticated security mutations require explicit re-entry after expiry.
+    // Never replay password/TOTP/recovery-code mutations after refresh.
+    const noReplayAdminMutations = [
+      "/auth/admin/mfa/enroll",
+      "/auth/admin/mfa/enroll/confirm",
+      "/auth/admin/mfa/recovery-codes",
+      "/auth/admin/change-password",
+    ];
+    if (noReplayAdminMutations.includes(endpoint)) {
+      if (error.response.status === 401 && error.response.data?.code === "SESSION_EXPIRED") {
+        returnToSignIn();
+      }
       return Promise.reject(error);
     }
 
     // 🚫 Don't retry refresh itself
     if (originalRequest.url.includes("/auth/refresh")) {
-      reduxStore.dispatch(logout());
       returnToSignIn();
       return Promise.reject(error);
     }
@@ -113,7 +142,6 @@ api.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${accessToken}`;
         return api(originalRequest);
       } catch {
-        reduxStore.dispatch(logout());
         returnToSignIn();
         return Promise.reject(error);
       }

@@ -27,6 +27,9 @@ Object.assign(process.env, {
   REFRESH_TOKEN_EXPIRY: "7d",
   REFRESH_TOKEN_EXPIRY_DAYS: "7",
   BREVO_API_KEY: "unused-test-fixture",
+  ADMIN_MFA_ENROLLMENT_ENABLED:"true",
+  ADMIN_MFA_CURRENT_KEY:"synthetic-browser",
+  ADMIN_MFA_KEYS_JSON:JSON.stringify({"synthetic-browser":randomBytes(32).toString("hex")}),
 });
 const { default: pool } = await import("../src/db/db.js");
 const {

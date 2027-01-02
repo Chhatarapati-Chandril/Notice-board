@@ -16,6 +16,10 @@ export const errorMiddleware = (err, req, res, next) => {
     message,
   };
 
+  if (err instanceof ApiError && ["SESSION_EXPIRED","MFA_VERIFICATION_FAILED","MFA_CHALLENGE_EXPIRED","MFA_SETUP_EXPIRED","MFA_RATE_LIMITED"].includes(err.code)) {
+    response.code = err.code;
+  }
+
   // Expose stack trace ONLY in development
   if (process.env.NODE_ENV === "development") {
     response.stack = err.stack;

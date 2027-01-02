@@ -8,6 +8,11 @@ const savedAuth = (() => {
   }
 })();
 
+// Shared by ordinary Redux logout and the interceptor's hard redirect.
+export const clearStoredAuth = () => {
+  try { localStorage.removeItem("auth"); } catch { /* Storage may be unavailable. */ }
+};
+
 const initialState = {
   isAuthenticated: !!savedAuth,
   token: savedAuth?.token || null,
@@ -37,7 +42,7 @@ const authSlice = createSlice({
       state.userId = null;
       state.userIdentifier = null;
 
-      localStorage.removeItem("auth");
+      clearStoredAuth();
     },
   },
 });

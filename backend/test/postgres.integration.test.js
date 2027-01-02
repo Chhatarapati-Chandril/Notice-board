@@ -224,4 +224,103 @@ test("PostgreSQL models and Notice Board HTTP flows", { skip: !databaseUrl }, as
 
   await testNoticePublication(t, { origin, noticePath, pool, categoryId, adminCookie: adminSession.cookies });
 
+  await t.test("publisher authenticator enrollment, verified sessions and recovery are enforced", async () => {
+    const { generate } = await import("otplib");
+    process.env.ADMIN_MFA_ENROLLMENT_ENABLED="true";
+    process.env.ADMIN_MFA_CURRENT_KEY="synthetic";
+    process.env.ADMIN_MFA_KEYS_JSON=JSON.stringify({synthetic:randomBytes(32).toString("hex")});
+    const base="/api/v1/auth/admin/mfa";
+    const status=await request(base+"/status",{cookie:adminSession.cookies});
+    assert.deepEqual(status.json.data,{enrolled:false,enrollmentEnabled:true});
+    await request(base+"/enroll",{method:"POST",cookie:studentSession.cookies,body:{password},status:403});
+    const setup=(await request(base+"/enroll",{method:"POST",cookie:adminSession.cookies,body:{password}})).json.data;
+    assert.ok(setup.qr.startsWith("data:image/png;base64,"));
+    const nowCode=await generate({secret:setup.manualKey});
+    const result=(await request(base+"/enroll/confirm",{method:"POST",cookie:adminSession.cookies,body:{enrollmentToken:setup.enrollmentToken,code:nowCode}})).json.data;
+    assert.ok(result.signInRequired);
+    assert.equal(result.recoveryCodes.length,10);
+    const {rows:[stored]}=await pool.query("SELECT ciphertext,auth_version,last_step FROM admin_mfa_factors f JOIN admins a ON f.admin_id=a.id WHERE a.id=$1",[adminId]);
+    assert.notEqual(stored.ciphertext.toString(),setup.manualKey);
+    assert.equal(stored.auth_version,1);
+    const {rows:[count]}=await pool.query("SELECT count(*)::int AS count FROM refresh_tokens WHERE user_type='ADMIN' AND user_id=$1",[adminId]);
+    assert.equal(count.count,0);
+    assert.equal((await request(base+"/status",{cookie:adminSession.cookies,status:401})).json.code,"SESSION_EXPIRED");
+    assert.equal((await request("/api/v1/auth/refresh",{method:"POST",cookie:adminSession.cookies,status:401})).json.code,"SESSION_EXPIRED");
+    // Enrollment remains enforced even if administrators stop allowing new enrollment.
+    process.env.ADMIN_MFA_ENROLLMENT_ENABLED="false";
+    const stage=await request("/api/v1/auth/admin/login",{method:"POST",body:{email:adminEmail,password}});
+    assert.equal(stage.cookies,"");
+    assert.equal(stage.json.data.mfaRequired,true);
+    assert.equal(stage.json.data.accessToken,undefined);
+    const challenge=stage.json.data.challenge;
+    const nextStep=(Number(stored.last_step)+1)*30000+500;
+    if(nextStep>Date.now()) await new Promise(resolve=>setTimeout(resolve,nextStep-Date.now()));
+    const code=await generate({secret:setup.manualKey});
+    // Two ordinary concurrent submissions of the same verified step can establish only one session.
+    const submissions=await Promise.all(Array.from({length:2},()=>fetch(origin+base+"/verify",{
+      method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({challenge,code})
+    })));
+    assert.deepEqual(submissions.map(response=>response.status).sort((a,b)=>a-b),[200,401]);
+    const accepted=submissions.find(response=>response.status===200);
+    const verified={json:await accepted.json(),cookies:accepted.headers.getSetCookie().map(value=>value.split(";")[0]).join("; ")};
+    assert.equal(verified.json.data.role,"ADMIN");
+    await request(base+"/verify",{method:"POST",body:{challenge,code},status:401});
+    const rot=await request("/api/v1/auth/refresh",{method:"POST",cookie:verified.cookies});
+    assert.equal(rot.json.data.role,"ADMIN");
+    assert.equal((await request(base+"/status",{cookie:rot.cookies})).json.data.enrolled,true);
+    // Recovery is deliberately not a publisher session; it requires a new factor.
+    const next=(await request("/api/v1/auth/admin/login",{method:"POST",body:{email:adminEmail,password}})).json.data;
+    const recovery=await request(base+"/verify",{method:"POST",body:{challenge:next.challenge,recoveryCode:result.recoveryCodes[0]}});
+    assert.equal(recovery.cookies,"");
+    assert.equal(recovery.json.data.replacementRequired,true);
+    const obsoleteTicket=recovery.json.data.recoveryTicket;
+    const {rows:[last]}=await pool.query("SELECT last_step FROM admin_mfa_factors WHERE admin_id=$1",[adminId]);
+    const freshAt=(Number(last.last_step)+1)*30000+500;
+    if(freshAt>Date.now())await new Promise(resolve=>setTimeout(resolve,freshAt-Date.now()));
+    const regenerated=await request(base+"/recovery-codes",{method:"POST",cookie:rot.cookies,body:{password,code:await generate({secret:setup.manualKey})}});
+    assert.equal(regenerated.json.data.recoveryCodes.length,10);
+    assert.equal(regenerated.cookies,"");
+    assert.equal((await request(base+"/status",{cookie:rot.cookies})).json.data.enrolled,true);
+    const obsolete=await request(base+"/recover",{method:"POST",body:{recoveryTicket:obsoleteTicket},status:401});
+    assert.equal(obsolete.json.code,"MFA_CHALLENGE_EXPIRED");
+    const replay=(await request("/api/v1/auth/admin/login",{method:"POST",body:{email:adminEmail,password}})).json.data;
+    const oldCode=await request(base+"/verify",{method:"POST",body:{challenge:replay.challenge,recoveryCode:result.recoveryCodes[0]},status:401});
+    assert.equal(oldCode.json.code,"MFA_VERIFICATION_FAILED");
+    const newRecovery=(await request(base+"/verify",{method:"POST",body:{challenge:replay.challenge,recoveryCode:regenerated.json.data.recoveryCodes[0]}})).json.data;
+    const ticket=newRecovery.recoveryTicket;
+    const replacement=(await request(base+"/recover",{method:"POST",body:{recoveryTicket:ticket}})).json.data;
+    assert.ok(Date.parse(replacement.expiresAt)<=Date.parse(newRecovery.recoveryExpiresAt));
+    const code2=await generate({secret:replacement.manualKey});
+    const completed=(await request(base+"/recover/confirm",{method:"POST",body:{recoveryTicket:ticket,enrollmentToken:replacement.enrollmentToken,code:code2}})).json.data;
+    assert.equal(completed.recoveryCodes.length,10);
+    await request(base+"/status",{cookie:rot.cookies,status:401});
+    await request("/api/v1/auth/refresh",{method:"POST",cookie:rot.cookies,status:401});
+    assert.equal((await pool.query("SELECT auth_version FROM admins WHERE id=$1",[adminId])).rows[0].auth_version,2);
+    assert.equal((await pool.query("SELECT count(*)::int AS count FROM admin_mfa_recovery_codes WHERE admin_id=$1 AND used_at IS NULL",[adminId])).rows[0].count,10);
+    // Account attempt limits persist independently of browser challenge state.
+    const { beginAdminLogin,verifyAdminLogin }=await import("../src/services/adminMfa.service.js");
+    const bad=await beginAdminLogin({email:adminEmail,password});
+    for(let index=0;index<5;index++) await assert.rejects(verifyAdminLogin({challenge:bad.challenge,code:"invalid"}),{statusCode:401});
+    assert.equal((await pool.query("SELECT failures FROM admin_mfa_attempts WHERE admin_id=$1",[adminId])).rows[0].failures,5);
+    await assert.rejects(beginAdminLogin({email:adminEmail,password}),{statusCode:429});
+    // Mandatory rollout prevents legacy sign-in for any remaining un-enrolled account.
+    const legacyEmail="synthetic.legacy@iiitsonepat.ac.in";
+    await pool.query("INSERT INTO admins(email,password_hash) VALUES($1,$2)",[legacyEmail,passwordHash]);
+    process.env.ADMIN_MFA_REQUIRED="true";
+    await assert.rejects(beginAdminLogin({email:legacyEmail,password,admin_secret:process.env.ADMIN_LOGIN_SECRET}),{statusCode:403});
+
+    // Retention removes only stale synthetic verification state and old audit events.
+    const { purgeExpiredAdminMfaState }=await import("../src/services/adminMfaRetention.service.js");
+    const version=(await pool.query("SELECT auth_version FROM admins WHERE id=$1",[adminId])).rows[0].auth_version;
+    const oldTicket=randomBytes(32), freshTicket=randomBytes(32);
+    await pool.query("INSERT INTO admin_mfa_challenges(digest,admin_id,auth_version,purpose,expires_at) VALUES($1,$3,$4,'login',now()-interval '2 days'),($2,$3,$4,'login',now()+interval '1 day')",[oldTicket,freshTicket,adminId,version]);
+    await pool.query("INSERT INTO admin_mfa_events(admin_id,event,occurred_at) VALUES($1,'login-success',now()-interval '91 days')",[adminId]);
+    await purgeExpiredAdminMfaState(pool);
+    assert.equal((await pool.query("SELECT count(*)::int AS count FROM admin_mfa_challenges WHERE digest=$1",[oldTicket])).rows[0].count,0);
+    assert.equal((await pool.query("SELECT count(*)::int AS count FROM admin_mfa_challenges WHERE digest=$1",[freshTicket])).rows[0].count,1);
+    assert.equal((await pool.query("SELECT count(*)::int AS count FROM admin_mfa_events WHERE occurred_at<now()-interval '90 days'")).rows[0].count,0);
+    assert.equal((await pool.query("SELECT count(*)::int AS count FROM admin_mfa_factors WHERE admin_id=$1",[adminId])).rows[0].count,1);
+  });
+
+
 });
